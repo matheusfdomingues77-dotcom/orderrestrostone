@@ -1,0 +1,82 @@
+# One restaurant (client) = one isolated stack: its own Postgres, backend and
+# web. Nothing is published on the host; Caddy (deploy/proxy) reaches the web
+# container over the shared "ors-edge" network by the alias ors-<slug>-web.
+#
+# Never run this file by hand: deploy/new-client.sh and deploy/update.sh call
+#   docker compose -p ors-<slug> --env-file deploy/clients/<slug>/.env -f deploy/client/docker-compose.yml ...
+# The .env (secrets, domains) is written by new-client.sh and is git-ignored.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: nodedr
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?missing in client .env}
+      POSTGRES_DB: nodedr_restaurant
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nodedr"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    mem_limit: ${PG_MEM_LIMIT:-384m}
+
+  backend:
+    image: ${IMAGE_PREFIX:-orderrestrostone}-backend:${APP_VERSION:?missing in client .env}
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: "postgresql://nodedr:${POSTGRES_PASSWORD}@postgres:5432/nodedr_restaurant"
+      JWT_SECRET: ${JWT_SECRET:?missing in client .env}
+      JWT_EXPIRES_IN: "12h"
+      PORT: "4000"
+      # Every https origin this client is served from (comma-separated).
+      CORS_ORIGIN: ${PUBLIC_ORIGINS:?missing in client .env}
+      COOKIE_SECURE: "true"
+      # Caddy -> web -> backend. Caddy overwrites X-Forwarded-For with the real
+      # visitor address and the web container is not reachable any other way,
+      # so the right-most entry the backend sees is trustworthy.
+      TRUST_PROXY: "1"
+      SETUP_TOKEN: ${SETUP_TOKEN:-}
+      UPLOADS_DIR: "/data/uploads"
+      INTEGRATION_SECRET_KEY: ${INTEGRATION_SECRET_KEY:?missing in client .env}
+      # Payment return page and gateway webhooks (Mercado Pago) use this.
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?missing in client .env}
+      # Updates are rolled out by the operator with deploy/update.sh, never
+      # pulled from the upstream project from inside the app.
+      UPDATE_CHECK: "off"
+    volumes:
+      - uploads_data:/data/uploads
+      - state:/data/state
+    depends_on:
+      postgres:
+        condition: service_healthy
+    mem_limit: ${BACKEND_MEM_LIMIT:-640m}
+
+  web:
+    image: ${IMAGE_PREFIX:-orderrestrostone}-web:${APP_VERSION}
+    restart: unless-stopped
+    environment:
+      # Next standalone binds to $HOSTNAME, which Docker sets to the container
+      # id (= its address on the first network only). Caddy comes in over the
+      # edge network, so listen on every interface.
+      HOSTNAME: "0.0.0.0"
+    depends_on:
+      - backend
+    networks:
+      default: {}
+      edge:
+        aliases:
+          - ors-${CLIENT_SLUG:?missing in client .env}-web
+    mem_limit: ${WEB_MEM_LIMIT:-384m}
+
+networks:
+  edge:
+    external: true
+    name: ors-edge
+
+volumes:
+  pg_data:
+  uploads_data:
+  state:

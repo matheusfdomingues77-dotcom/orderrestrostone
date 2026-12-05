@@ -26,9 +26,20 @@ Projeto para seleção de um projeto do Github já desenvolvido de um QRcode men
   - O `.env` local vem do `.env.example`, com segredos aleatórios, e nunca é commitado.
 - Logs: `docker compose logs -f backend`.
 - Dev sem Docker: ver "Local dev" no `README.md` (`pnpm install`, Node 26 e pnpm 12 instalados via npm).
+- pnpm: use `npx -y pnpm@11.10.0 ...` (o pnpm 12 global não baixa o engine fixado).
+- Typecheck: `npx -y pnpm@11.10.0 turbo run typecheck --filter=@nodedr-restaurant/types --filter=./apps/backend --filter=./apps/web --ui=stream`.
+- Testes: `npx -y pnpm@11.10.0 exec jest --silent` em `apps/backend`; `npx -y pnpm@11.10.0 test` em `apps/web`.
+- i18n do painel: `apps/web/lib/i18n/staff/{pt,es,fr,it}.json` precisam ter as mesmas chaves; textos literais em JSX quebram `staff-i18n.test.ts`.
+
+## Hospedagem (produção)
+- `deploy/`: uma stack isolada por restaurante (Postgres + backend + web) atrás de um Caddy com HTTPS automático. Runbook e checklist de onboarding em `deploy/README.md`.
+- Scripts: `build.sh`, `update.sh`, `new-client.sh <slug> [dominio]`, `backup.sh`.
+- Segredos ficam em `deploy/.env` e `deploy/clients/` (git-ignored).
+- Atualizador do app desligado (`UPDATE_CHECK=off`): quem atualiza é a Largestone.
+- Testar no Windows (Git Bash): `export MSYS2_ARG_CONV_EXCL="ors-;/etc;/uploads"`, com `BASE_DOMAIN=localhost`.
 
 ## Pontos de extensão
-- Pix estático: `apps/backend/src/modules/orders/upi.ts` (QR EMV da UPI, mesmo formato base do BR Code).
-- Gateways de pagamento: `apps/backend/src/payment-gateways/adapters/` (`adapter.ts`, `registry.ts`).
+- Pix: `packages/types/src/pix.ts` (BR Code) e `apps/backend/src/modules/orders/pix.ts`. O método `UPI` é exibido como "Pix" quando a moeda é BRL.
+- Gateways de pagamento: `apps/backend/src/payment-gateways/adapters/` (`adapter.ts`, `registry.ts`, `mercadopago.adapter.ts`).
 - Delivery (pincode → CEP): `apps/backend/src/modules/delivery/`.
 - Migrations: `apps/backend/prisma/migrations/`.

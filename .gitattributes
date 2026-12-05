@@ -1,0 +1,4 @@
+# Deploy scripts run on Linux: keep LF even on a Windows checkout.
+deploy/**/*.sh text eol=lf
+deploy/proxy/Caddyfile text eol=lf
+deploy/**/*.yml text eol=lf
