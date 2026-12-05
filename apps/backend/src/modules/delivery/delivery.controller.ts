@@ -28,6 +28,7 @@ import {
   TRACK_TTL_SECONDS,
 } from '../bill-share/bill-share.service';
 import { DeliveryService } from './delivery.service';
+import { formatCepAddress, lookupCep } from './viacep';
 
 @ApiTags('delivery')
 @Controller('v1/delivery')
@@ -53,6 +54,17 @@ export class DeliveryController {
       token: this.links.issueTrackToken(orderId, branchId),
       expiresInSeconds: TRACK_TTL_SECONDS,
     };
+  }
+
+  // Brazilian CEP → street/neighbourhood/city, to pre-fill a delivery address.
+  // Anyone who can take orders may use it; only the CEP is sent to ViaCEP.
+  @Auth('orders.create')
+  @Get('postal-lookup/:cep')
+  async postalLookup(@Param('cep') cep: string) {
+    const address = await lookupCep(cep);
+    return address
+      ? { found: true as const, ...address, formatted: formatCepAddress(address) }
+      : { found: false as const };
   }
 
   @Auth('delivery.manage')

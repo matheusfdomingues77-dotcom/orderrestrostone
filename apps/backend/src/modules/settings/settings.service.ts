@@ -34,6 +34,9 @@ export class SettingsService {
         timezone: true,
         upiVpa: true,
         upiPayeeName: true,
+        pixKey: true,
+        pixMerchantName: true,
+        pixMerchantCity: true,
         loyaltyPointValue: true,
         loyaltyEarnPerCurrency: true,
         maxManualDiscountPercent: true,
@@ -53,6 +56,7 @@ export class SettingsService {
         taxMode: true,
         taxLabel: true,
         taxId: true,
+        serviceChargePercent: true,
         ticketMode: true,
       },
     });

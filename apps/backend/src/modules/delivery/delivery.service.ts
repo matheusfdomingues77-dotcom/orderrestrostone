@@ -12,6 +12,7 @@ import type {
 import { PrismaService } from '../../prisma/prisma.service';
 import { RealtimeGateway } from '../../realtime/realtime.gateway';
 import { WebhooksService } from '../webhooks/webhooks.service';
+import { findZoneForPostalCode, normalizePostalCode } from './postal-code';
 
 // Forward-only lifecycle; FAILED is reachable from any open state.
 const NEXT: Record<DeliveryStatusDto, DeliveryStatusDto[]> = {
@@ -81,21 +82,28 @@ export class DeliveryService {
     return zone;
   }
 
-  /** A pincode may belong to only one active zone, or quotes would be ambiguous. */
+  /**
+   * The same code (or prefix) may be listed by only one active zone, or quotes
+   * would be ambiguous. Nested entries ("01310-100" inside "013*") are allowed:
+   * the most specific one wins (see postal-code.ts).
+   */
   private async assertPincodesFree(
     branchId: string,
     pincodes: string[],
     exceptId?: string,
   ) {
-    const clash = await this.prisma.deliveryZone.findFirst({
+    const wanted = new Set(pincodes.map(normalizePostalCode));
+    const zones = await this.prisma.deliveryZone.findMany({
       where: {
         branchId,
         isActive: true,
-        pincodes: { hasSome: pincodes },
         ...(exceptId ? { id: { not: exceptId } } : {}),
       },
-      select: { name: true },
+      select: { name: true, pincodes: true },
     });
+    const clash = zones.find((zone) =>
+      zone.pincodes.some((code) => wanted.has(normalizePostalCode(code))),
+    );
     if (clash)
       throw new BadRequestException(
         `A pincode is already covered by the zone "${clash.name}"`,
@@ -104,9 +112,10 @@ export class DeliveryService {
 
   /** Public-safe quote: fee/ETA for a pincode, no zone internals. */
   async quote(branchId: string, pincode: string) {
-    const zone = await this.prisma.deliveryZone.findFirst({
-      where: { branchId, isActive: true, pincodes: { has: pincode } },
+    const zones = await this.prisma.deliveryZone.findMany({
+      where: { branchId, isActive: true },
     });
+    const zone = findZoneForPostalCode(zones, pincode);
     if (!zone) return { deliverable: false as const };
     return {
       deliverable: true as const,

@@ -20,6 +20,7 @@ import {
   resolveTaxIdLabel,
   resolveTaxLabel,
   TAX_REGIME_PRESETS,
+  formatBrDocument,
   type TaxMode,
   type TaxRegime,
 } from '@nodedr-restaurant/types';
@@ -36,7 +37,12 @@ function esc(value: string | number | null | undefined): string {
 
 interface ReceiptOrder {
   /** "Scan to pay" UPI QR, printed on a bill that is not paid yet. */
-  upi?: { uri: string; amountText: string; payee: string | null } | null;
+  upi?: {
+    scheme?: 'UPI' | 'PIX';
+    uri: string;
+    amountText: string;
+    payee: string | null;
+  } | null;
   /** Spain VERI*FACTU invoice QR, printed on a paid receipt. */
   verifactu?: ReceiptVerifactu | null;
   orderNumber: string;
@@ -44,6 +50,8 @@ interface ReceiptOrder {
   createdAt: Date;
   table: { label: string } | null;
   customer: { name: string; phone: string | null } | null;
+  /** Brazil "CPF na nota": the buyer's CPF/CNPJ, digits only. */
+  customerTaxId?: string | null;
   subtotal: number;
   discountAmount: number;
   taxAmount: number;
@@ -257,6 +265,7 @@ export function buildReceiptHtml({
       Order: #${esc(order.orderNumber)} · ${esc(order.type.replace('_', ' '))}
       ${order.table ? `<br>Table: ${esc(order.table.label)}` : ''}
       ${order.customer ? `<br>Guest: ${esc(order.customer.name)}${order.customer.phone ? ` · ${esc(order.customer.phone)}` : ''}` : ''}
+      ${order.customerTaxId ? `<br>CPF/CNPJ: ${esc(formatBrDocument(order.customerTaxId))}` : ''}
     </p>
     <hr class="rule">
     <table>
@@ -283,7 +292,7 @@ export function buildReceiptHtml({
     }
     ${
       order.upi && order.isProvisional
-        ? `<hr class="rule"><div class="vf"><strong>Scan to pay by UPI</strong>${qrSvg(order.upi.uri, '35mm')}<strong>Amount: ${esc(order.upi.amountText)}</strong>${order.upi.payee ? `<div>${esc(order.upi.payee)}</div>` : ''}</div>`
+        ? `<hr class="rule"><div class="vf"><strong>${order.upi.scheme === 'PIX' ? 'Pague com Pix' : 'Scan to pay by UPI'}</strong>${qrSvg(order.upi.uri, '35mm')}<strong>Amount: ${esc(order.upi.amountText)}</strong>${order.upi.payee ? `<div>${esc(order.upi.payee)}</div>` : ''}</div>`
         : ''
     }
     <hr class="rule">

@@ -64,6 +64,7 @@ import {
 import { KotPrintService } from './kot-print.service';
 import { storedTimeZone } from '../../common/time';
 import { upiForBill } from './upi';
+import { pixForBill } from './pix';
 import {
   sendToBranchPrinter,
   type BranchPrinterTarget,
@@ -151,6 +152,7 @@ function toEscposOrder(
     customer: order.customer
       ? { name: order.customer.name ?? 'Guest', phone: order.customer.phone }
       : null,
+    customerTaxId: order.customerTaxId,
     subtotal: Number(order.subtotal),
     discountAmount: Number(order.discountAmount),
     taxAmount: Number(order.taxAmount),
@@ -184,6 +186,17 @@ function toEscposOrder(
 // restaurant has a UPI id (Settings). Null otherwise.
 function upiFor(order: ReceiptData, overrides: BillOverrides) {
   const r = order.branch.restaurant;
+  if (r.currency.toUpperCase() === 'BRL') {
+    return pixForBill({
+      currency: r.currency,
+      pixKey: r.pixKey,
+      merchantName: r.pixMerchantName ?? r.name,
+      merchantCity: r.pixMerchantCity,
+      orderNumber: order.orderNumber,
+      balanceDue: overrides.balanceDue,
+      isProvisional: overrides.isProvisional,
+    });
+  }
   return upiForBill({
     currency: r.currency,
     vpa: r.upiVpa,

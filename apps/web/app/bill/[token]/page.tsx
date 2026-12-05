@@ -1,7 +1,8 @@
 "use client";
 
-import { Receipt, ReceiptText } from "lucide-react";
-import { use } from "react";
+import { Check, Copy, Receipt, ReceiptText } from "lucide-react";
+import { use, useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -41,6 +42,8 @@ interface PublicBillResponse {
     payments: { method: string; amount: number }[];
   };
   upi: { vpa: string; payeeName: string } | null;
+  /** Brazil: Pix copia-e-cola for the balance due (null when not BRL / no key). */
+  pix?: { uri: string; amountText: string; payee: string | null } | null;
 }
 
 // Guest-facing page behind the bill QR. No login: the signed token in the URL
@@ -206,6 +209,8 @@ export default function PublicBillPage({ params }: { params: Promise<{ token: st
               </a>
             )}
 
+            {data?.pix && order.balanceDue > 0 && <PixPay pix={data.pix} />}
+
             <Button variant="outline" className="h-11 print:hidden" onClick={() => window.print()}>
               Print / Save as PDF
             </Button>
@@ -227,6 +232,34 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
     >
       <span>{label}</span>
       <span className="tabular-nums text-foreground">{value}</span>
+    </div>
+  );
+}
+
+// Pix: on a phone the guest copies the code into the bank app (a QR on the
+// same screen cannot be scanned); the QR is there for a second device.
+function PixPay({ pix }: { pix: { uri: string; amountText: string; payee: string | null } }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="flex flex-col items-center gap-3 rounded-2xl border border-border p-4 print:hidden">
+      <p className="text-sm font-medium text-foreground">Pague {pix.amountText} com Pix</p>
+      <QRCodeSVG value={pix.uri} size={168} level="M" marginSize={1} />
+      {pix.payee && <p className="text-xs text-muted-foreground">{pix.payee}</p>}
+      <Button
+        className="h-11 w-full"
+        onClick={() => {
+          void navigator.clipboard?.writeText(pix.uri).then(() => {
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2500);
+          });
+        }}
+      >
+        {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+        {copied ? "Código copiado" : "Copiar código Pix (copia e cola)"}
+      </Button>
+      <p className="text-center text-xs text-muted-foreground">
+        Abra o app do banco, escolha Pix copia e cola e cole o código. Depois mostre o comprovante à equipe.
+      </p>
     </div>
   );
 }

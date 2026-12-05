@@ -64,6 +64,12 @@ export interface VerifiedWebhook {
   legacyEventId?: string | null;
   /** The hosted checkout this event is about, or null if it is not about one. */
   providerRef: string | null;
+  /**
+   * For providers whose event names their own object (e.g. a Mercado Pago
+   * payment id) instead of the checkout: resolved to a providerRef with
+   * `resolveProviderRef` after the signature has been checked.
+   */
+  providerObjectId?: string | null;
 }
 
 export interface RefundInput {
@@ -118,6 +124,15 @@ export interface PaymentGatewayAdapter {
     ctx: GatewayContext,
     providerRefundId: string,
   ): Promise<RefundRemoteStatus>;
+
+  /**
+   * Server-to-server lookup from a verified webhook's providerObjectId to the
+   * providerRef of our hosted checkout. Only called after verifyWebhook.
+   */
+  resolveProviderRef?(
+    ctx: GatewayContext,
+    providerObjectId: string,
+  ): Promise<string | null>;
 
   testConnection(ctx: GatewayContext): Promise<TestOutcome>;
   createPayment(

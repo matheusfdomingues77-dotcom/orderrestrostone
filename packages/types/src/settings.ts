@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { currencyCodeSchema, timezoneSchema } from "./region";
 import { branchTaxSettingsSchema } from "./tax";
+import { pixKeySchema } from "./pix";
 
 // The restaurant's brand name renders in the app shell's top-of-sidebar
 // header (fixed-width column, next to the logo) — a name much past this
@@ -25,6 +26,11 @@ export const restaurantSettingsSchema = z.object({
     .optional()
     .nullable(),
   upiPayeeName: z.string().trim().max(60).optional().nullable(),
+  // Pix (Brazil): key in any DICT format, stored normalized; name and city
+  // go into the BR Code (max 25 / 15 characters, accents stripped there).
+  pixKey: pixKeySchema.optional().nullable(),
+  pixMerchantName: z.string().trim().max(25).optional().nullable(),
+  pixMerchantCity: z.string().trim().max(15).optional().nullable(),
   loyaltyPointValue: z.coerce.number().min(0).optional(),
   loyaltyEarnPerCurrency: z.coerce.number().int().positive().optional(),
   referralEnabled: z.boolean().optional(),
@@ -48,6 +54,9 @@ export const branchSettingsSchema = z.object({
   // Multi-region tax config — see tax.ts for the regime presets this
   // pairs with (label, default mode, CGST/SGST split).
   ...branchTaxSettingsSchema.shape,
+  // Suggested service charge in whole percent (Brazil: "taxa de serviço",
+  // legally a tip). Null switches it off.
+  serviceChargePercent: z.number().int().min(0).max(30).nullable().optional(),
   // Online order / table-booking handling (false = staff accept manually).
   autoConfirmOrders: z.boolean().optional(),
   autoConfirmReservations: z.boolean().optional(),

@@ -43,11 +43,25 @@ const S = {
     'https://support.wix.com/en/article/setting-up-braintree-as-a-payment-gateway',
   paycomet: 'https://paycomet.com/en/payment-methods/spain',
   redsys: 'https://docs.monei.com/onboarding/connect-redsys-tpv-virtual/',
+  mercadopago:
+    'https://www.mercadopago.com.br/developers/pt/reference/preferences/_checkout_preferences/post',
+  mercadopagoWh:
+    'https://www.mercadopago.com.br/developers/pt/docs/your-integrations/notifications/webhooks',
 };
 
 const NO_ADAPTER = 'No OrderRestro integration yet: listed for reference only.';
 
 export const BUILTIN_CATALOG: CatalogSeed[] = [
+  {
+    key: 'mercadopago',
+    name: 'Mercado Pago',
+    countries: ['BR'],
+    integration: 'Checkout Pro (Pix, cards)',
+    docsUrl: S.mercadopago,
+    adapter: 'mercadopago',
+    notes: 'Pix confirmed automatically by signed webhook (needs public HTTPS).',
+    sources: [S.mercadopago, S.mercadopagoWh],
+  },
   {
     key: 'razorpay',
     name: 'Razorpay',
@@ -223,4 +237,5 @@ export const COUNTRY_NAMES: Record<string, string> = {
   US: 'United States',
   GB: 'United Kingdom',
   ES: 'Spain',
+  BR: 'Brasil',
 };

@@ -503,13 +503,24 @@ export class GatewayPaymentsService {
       });
       if (seen) return { duplicate: true };
 
-      if (verified.providerRef) {
+      // Some providers name their own object; ask them (with the merchant's
+      // credentials) which checkout it belongs to. A failed lookup throws so
+      // the event is not recorded and the provider retries it.
+      const providerRef =
+        verified.providerRef ??
+        (verified.providerObjectId && adapter.resolveProviderRef
+          ? await adapter.resolveProviderRef(
+              this.gateways.context(restaurantId, conn, mode),
+              verified.providerObjectId,
+            )
+          : null);
+      if (providerRef) {
         const p = await this.prisma.gatewayPayment.findFirst({
           where: {
             restaurantId,
             provider,
             mode,
-            providerRef: verified.providerRef,
+            providerRef,
           },
         });
         // Bypass the polling throttle: a signed event is a reason to look now.

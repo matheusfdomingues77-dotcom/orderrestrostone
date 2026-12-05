@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { brDocumentSchema } from "./br-document";
 
 export const orderTypeSchema = z.enum([
   "DINE_IN",
@@ -182,6 +183,9 @@ export const checkoutSchema = z.object({
   // Why a manual discount was given; stored on the order.
   discountReason: z.string().trim().min(1).max(200).optional(),
   customerId: z.string().optional(),
+  // Brazil "CPF na nota": the buyer's CPF or CNPJ, printed on the receipt
+  // (and needed later for NFC-e). Stored as digits only.
+  customerTaxId: brDocumentSchema.optional(),
   giftCardCode: z.string().optional(),
   payments: z
     .array(

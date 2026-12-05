@@ -127,13 +127,16 @@ function build(opts: { zones?: boolean; pausedUntil?: Date } = {}) {
     menuItemModifierGroup: { findMany: jest.fn(async () => []) },
     deliveryZone: {
       count: jest.fn(async () => (opts.zones ? 1 : 0)),
-      findFirst: jest.fn(async () => ({
-        id: 'z1',
-        name: 'Central',
-        fee: dec(40),
-        minOrderAmount: dec(100),
-        etaMinutes: 30,
-      })),
+      findMany: jest.fn(async () => [
+        {
+          id: 'z1',
+          name: 'Central',
+          fee: dec(40),
+          minOrderAmount: dec(100),
+          etaMinutes: 30,
+          pincodes: ['700001'],
+        },
+      ]),
     },
     order: {
       findFirst: jest.fn(async ({ where }: any) => {
@@ -199,10 +202,9 @@ describe('Integration API order flow', () => {
     await expect(service.createOrder(KEY, BRANCH, body())).rejects.toThrow(
       /R\$500.00.*R\$400.00/,
     );
-    prisma.deliveryZone.findFirst.mockResolvedValueOnce({
-      name: 'Central',
-      minOrderAmount: 450,
-    });
+    prisma.deliveryZone.findMany.mockResolvedValueOnce([
+      { name: 'Central', minOrderAmount: 450, pincodes: ['700001'] },
+    ]);
     await expect(service.createOrder(KEY, BRANCH, body())).rejects.toThrow(
       /Central.*R\$450.00/,
     );

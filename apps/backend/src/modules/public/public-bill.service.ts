@@ -2,6 +2,7 @@ import { storedTimeZone } from '../../common/time';
 import { Injectable } from '@nestjs/common';
 import { BillShareService } from '../bill-share/bill-share.service';
 import { OrdersService } from '../orders/orders.service';
+import { pixForBill } from '../orders/pix';
 
 @Injectable()
 export class PublicBillService {
@@ -76,6 +77,16 @@ export class PublicBillService {
               payeeName: restaurant.upiPayeeName || restaurant.name,
             }
           : null,
+      // Brazil: the Pix copia-e-cola for the amount still owed (BRL only).
+      pix: pixForBill({
+        currency: restaurant.currency,
+        pixKey: restaurant.pixKey,
+        merchantName: restaurant.pixMerchantName ?? restaurant.name,
+        merchantCity: restaurant.pixMerchantCity,
+        orderNumber: order.orderNumber,
+        balanceDue: Number(overrides.balanceDue),
+        isProvisional: overrides.isProvisional,
+      }),
     };
   }
 }

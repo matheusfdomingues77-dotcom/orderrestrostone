@@ -13,6 +13,7 @@ import {
   resolveTaxIdLabel,
   resolveTaxLabel,
   TAX_REGIME_PRESETS,
+  formatBrDocument,
   type TaxMode,
   type TaxRegime,
 } from '@nodedr-restaurant/types';
@@ -42,7 +43,12 @@ export interface ReceiptVerifactu {
 
 export interface EscposReceiptOrder {
   /** "Scan to pay" UPI QR, printed on a bill that is not paid yet. */
-  upi?: { uri: string; amountText: string; payee: string | null } | null;
+  upi?: {
+    scheme?: 'UPI' | 'PIX';
+    uri: string;
+    amountText: string;
+    payee: string | null;
+  } | null;
   /** Spain VERI*FACTU invoice QR, printed on a paid receipt. */
   verifactu?: ReceiptVerifactu | null;
   orderNumber: string;
@@ -50,6 +56,8 @@ export interface EscposReceiptOrder {
   createdAt: Date;
   table: { label: string } | null;
   customer: { name: string; phone: string | null } | null;
+  /** Brazil "CPF na nota": the buyer's CPF/CNPJ, digits only. */
+  customerTaxId?: string | null;
   subtotal: number;
   discountAmount: number;
   taxAmount: number;
@@ -158,6 +166,9 @@ export function buildReceiptEscPosJob({
       `Guest: ${order.customer.name}${order.customer.phone ? ` - ${order.customer.phone}` : ''}`,
     );
   }
+  if (order.customerTaxId) {
+    w.text(`CPF/CNPJ: ${formatBrDocument(order.customerTaxId)}`);
+  }
   w.rule();
 
   for (const item of order.items) {
@@ -250,7 +261,10 @@ export function buildReceiptEscPosJob({
 
   if (order.upi && order.isProvisional) {
     w.rule();
-    w.text('Scan to pay by UPI', { align: 'center', bold: true });
+    w.text(
+      order.upi.scheme === 'PIX' ? 'Pague com Pix' : 'Scan to pay by UPI',
+      { align: 'center', bold: true },
+    );
     w.qr(order.upi.uri);
     w.text(`Amount: ${order.upi.amountText}`, { align: 'center', bold: true });
     if (order.upi.payee) w.text(order.upi.payee, { align: 'center' });

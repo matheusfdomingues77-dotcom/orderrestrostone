@@ -18,6 +18,7 @@ import { cartLineName, type CartLine } from "@/components/pos/cart-line";
 import { SavedAddressPicker } from "@/components/pos/saved-address-picker";
 import type { RestaurantTable } from "@/hooks/use-tables";
 import { subtotalOf } from "@/lib/pricing-preview";
+import { lookupPostalCode } from "@/hooks/use-delivery";
 
 export type PosOrderType = "DINE_IN" | "TAKEAWAY" | "DELIVERY";
 export interface DeliveryDetails {
@@ -86,6 +87,18 @@ export function CartPanel({
   const fmt = useStaffFormat();
   const { t: translate, t } = useI18n();
   const hasPaused = lines.some((line) => pauseLabels.has(line.menuItemId));
+  // Brazilian CEP (8 digits): fill in street, neighbourhood and city when the
+  // address is still empty. Staff then add the house number. Silent on failure.
+  const fillFromCep = async () => {
+    const digits = delivery.pincode.replace(/\D/g, "");
+    if (digits.length !== 8 || delivery.address.trim()) return;
+    try {
+      const found = await lookupPostalCode(digits);
+      if (found.found) onDeliveryChange({ ...delivery, pincode: found.cep, address: `${found.formatted}, ` });
+    } catch {
+      // ViaCEP unavailable: the address is typed by hand as before.
+    }
+  };
   const subtotal = subtotalOf(lines.map((l) => l.unitPrice * l.quantity));
   const deliveryReady =
     orderType !== "DELIVERY" ||
@@ -150,6 +163,7 @@ export function CartPanel({
               inputMode="numeric"
               value={delivery.pincode}
               onChange={(e) => onDeliveryChange({ ...delivery, pincode: e.target.value })}
+              onBlur={() => void fillFromCep()}
             />
             <Input
               aria-label={translate("Delivery phone number")}
