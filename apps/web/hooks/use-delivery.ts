@@ -125,3 +125,12 @@ export function useAssignmentHistory(branchId: string | null, orderId: string, e
     enabled: enabled && !!branchId,
   });
 }
+
+export type PostalLookup =
+  | { found: false }
+  | { found: true; cep: string; street: string; neighborhood: string; city: string; state: string; formatted: string };
+
+/** Brazilian CEP → address parts (ViaCEP, looked up by the server). */
+export function lookupPostalCode(cep: string) {
+  return api.get<PostalLookup>(`/delivery/postal-lookup/${encodeURIComponent(cep.replace(/\D/g, ""))}`);
+}

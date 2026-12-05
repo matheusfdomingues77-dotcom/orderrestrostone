@@ -3,7 +3,7 @@
 import { uuid } from "@/lib/uuid";
 import { useStaffFormat } from "@/hooks/use-staff-format";
 import { useI18n } from "@/lib/i18n/context";
-import { kitchenProgress, type PaymentMethodDto } from "@nodedr-restaurant/types";
+import { isValidCnpj, isValidCpf, kitchenProgress, type PaymentMethodDto } from "@nodedr-restaurant/types";
 import { CheckCircle2, ChefHat, Pencil, Printer, QrCode } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -37,6 +37,7 @@ import { cn } from "@/lib/utils";
 import { publishDisplay } from "@/lib/customer-display";
 import { playPaymentReceived } from "@/lib/celebrate";
 import { buildUpiUri } from "@/lib/upi";
+import { buildPixPayload, normalizePixKey } from "@nodedr-restaurant/types";
 import { QRCodeSVG } from "qrcode.react";
 import { canPrintOnDevice } from "@/lib/device-print";
 import { openKotPrint, openReceiptPrint } from "@/lib/print";
@@ -98,6 +99,7 @@ export function CheckoutPanel({
   const [tipAmount, setTipAmount] = useState("0");
   const [pointsToRedeem, setPointsToRedeem] = useState("0");
   const [giftCardCode, setGiftCardCode] = useState("");
+  const [customerTaxId, setCustomerTaxId] = useState("");
   const [giftCardBalance, setGiftCardBalance] = useState<number | null>(null);
   const [checkingGiftCard, setCheckingGiftCard] = useState(false);
   const [splitCount, setSplitCount] = useState("1");
@@ -144,7 +146,25 @@ export function CheckoutPanel({
     );
   const [completed, setCompleted] = useState<CheckoutResult | null>(null);
   const { data: settings } = useDisplaySettings(branchId);
-  const supportsUpi = settings?.restaurant.currency.toUpperCase() === "INR";
+  // Brazil's "taxa de serviço": a branch-level suggested percentage that is
+  // legally a tip (Lei 13.419/2017). Pre-fill it once, from the subtotal, and
+  // never overwrite what the cashier typed or a guest who refused it.
+  const serviceChargePercent = settings?.branch.serviceChargePercent ?? null;
+  const isBrazil = settings?.branch.taxRegime === "BRAZIL";
+  const taxIdValid = isValidCpf(customerTaxId) || isValidCnpj(customerTaxId);
+  const tipTouched = useRef(false);
+  useEffect(() => {
+    if (tipTouched.current || !serviceChargePercent) return;
+    const subtotal = Number(order.subtotal);
+    if (!Number.isFinite(subtotal) || subtotal <= 0) return;
+    tipTouched.current = true;
+    setTipAmount((Math.round(subtotal * serviceChargePercent) / 100).toFixed(2));
+  }, [serviceChargePercent, order.subtotal]);
+  // UPI (India) and Pix (Brazil) are the same flow: an instant-payment QR for
+  // the amount being recorded. Pix reuses the UPI method code, shown as "Pix".
+  const currencyCode = settings?.restaurant.currency.toUpperCase();
+  const isPix = currencyCode === "BRL";
+  const supportsUpi = currencyCode === "INR" || isPix;
   const methods = supportsUpi ? METHODS : METHODS.filter((value) => value !== "UPI");
   const method = selectedMethod === "UPI" && !supportsUpi ? "CASH" : selectedMethod;
 
@@ -231,12 +251,23 @@ export function CheckoutPanel({
 
   // What the QR asks the guest to pay: the amount being recorded now.
   const upiAmount = plan.valid ? plan.applied : remainingDue;
-  const upiVpa = settings?.restaurant.upiVpa;
-  const upiName = settings?.restaurant.upiPayeeName || settings?.restaurant.name;
+  const pixKey = normalizePixKey(settings?.restaurant.pixKey)?.key ?? null;
+  const upiVpa = isPix ? pixKey : settings?.restaurant.upiVpa;
+  const upiName = isPix
+    ? settings?.restaurant.pixMerchantName || settings?.restaurant.name
+    : settings?.restaurant.upiPayeeName || settings?.restaurant.name;
   const upiUri =
     method !== "UPI" || !upiVpa || !(upiAmount > 0)
       ? null
-      : buildUpiUri({
+      : isPix
+        ? buildPixPayload({
+            key: upiVpa,
+            merchantName: upiName ?? "",
+            merchantCity: settings?.restaurant.pixMerchantCity ?? "",
+            amount: upiAmount,
+            txid: order.id,
+          })
+        : buildUpiUri({
           currency: settings?.restaurant.currency,
           vpa: upiVpa,
           name: upiName,
@@ -274,6 +305,10 @@ export function CheckoutPanel({
     // placeholderData keeps the previous bill on screen while the preview
     // refetches. Never charge against those stale figures.
     if (!bill || repricing || billQuery.isFetching) return;
+    if (customerTaxId.trim() && !taxIdValid) {
+      toast.error(t("Enter a valid CPF or CNPJ"));
+      return;
+    }
     const payments =
       plan.applied > 0
         ? [
@@ -291,6 +326,7 @@ export function CheckoutPanel({
         ? { discountReason: discountReason.trim() }
         : {}),
       giftCardCode: giftCardBalance !== null ? giftCardCode : undefined,
+      customerTaxId: customerTaxId.trim() ? customerTaxId.replace(/\D/g, "") : undefined,
       payments,
       allowPartial: plan.partial || undefined,
     };
@@ -405,7 +441,7 @@ export function CheckoutPanel({
   const partialLabel = t("Record partial payment · {currency}", { currency: fmt.currency(plan.applied) });
 
   return (
-    <div className="flex h-full flex-col gap-5 overflow-y-auto">
+    <div className="flex h-full flex-col gap-5 overflow-y-auto overflow-x-hidden">
       <StatusNote note={note} onClear={clearNote} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap justify-end gap-2">
@@ -448,12 +484,13 @@ export function CheckoutPanel({
               </p>
             )}
           </div>
-          <div className="flex shrink-0 flex-wrap justify-end gap-2">
+          {/* Long labels ("Comanda de cozinha (impressora térmica)") wrap inside the narrow side panel. */}
+          <div className="flex min-w-0 max-w-full flex-wrap justify-end gap-2">
           <Button
             type="button"
             variant="outline"
             size="sm"
-            className="shrink-0"
+            className="h-auto min-h-8 max-w-full whitespace-normal py-1.5 text-left"
             onClick={() => branchId && openKotPrint(t, order.id, branchId)}
           >
             <Printer className="h-4 w-4" />
@@ -463,7 +500,7 @@ export function CheckoutPanel({
             type="button"
             variant="outline"
             size="sm"
-            className="shrink-0"
+            className="h-auto min-h-8 max-w-full whitespace-normal py-1.5 text-left"
             disabled={printKot.isPending}
             onClick={() => printKotNow(false)}
           >
@@ -563,7 +600,11 @@ export function CheckoutPanel({
           )}
         </div>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="tip">{t("Tip")}</Label>
+          <Label htmlFor="tip">
+            {serviceChargePercent
+              ? t("Service charge ({percent}%, optional)", { percent: serviceChargePercent })
+              : t("Tip")}
+          </Label>
           <Input
             id="tip"
             type="number"
@@ -571,7 +612,10 @@ export function CheckoutPanel({
             className="h-11"
             value={tipAmount}
             disabled={locked}
-            onChange={(e) => setTipAmount(e.target.value)}
+            onChange={(e) => {
+              tipTouched.current = true;
+              setTipAmount(e.target.value);
+            }}
           />
         </div>
       </div>
@@ -626,6 +670,24 @@ export function CheckoutPanel({
         </div>
       )}
 
+      {isBrazil && (
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="customer-tax-id">{t("CPF/CNPJ on the receipt (optional)")}</Label>
+          <Input
+            id="customer-tax-id"
+            className="h-11"
+            inputMode="numeric"
+            maxLength={18}
+            value={customerTaxId}
+            onChange={(e) => setCustomerTaxId(e.target.value)}
+            aria-invalid={customerTaxId.trim() !== "" && !taxIdValid}
+          />
+          {customerTaxId.trim() !== "" && !taxIdValid && (
+            <p role="alert" className="text-xs text-destructive">{t("Enter a valid CPF or CNPJ")}</p>
+          )}
+        </div>
+      )}
+
       {!locked && (
         <div className="flex flex-col gap-2">
           <Label htmlFor="gift-card">{t("Gift card code (optional)")}</Label>
@@ -668,7 +730,7 @@ export function CheckoutPanel({
           {remainingDue > 0 && (
             <div className="flex flex-col gap-2">
               <Label>{t("Payment method")}</Label>
-              <PaymentMethodButtons methods={methods} value={method} onChange={setMethod} />
+              <PaymentMethodButtons methods={methods} value={method} onChange={setMethod} labels={isPix ? { UPI: "Pix" } : undefined} />
             </div>
           )}
 
@@ -703,12 +765,31 @@ export function CheckoutPanel({
               {upiUri ? (
                 <>
                   <QRCodeSVG value={upiUri} size={176} level="M" marginSize={1} />
-                  <p className="text-xs font-medium text-[#17251d]">{t("Scan with any UPI app · {formatCurrency} pre-filled", { formatCurrency: fmt.currency(upiAmount) })}</p>
+                  <p className="text-xs font-medium text-[#17251d]">{isPix ? t("Scan with any bank app (Pix) · {formatCurrency} pre-filled", { formatCurrency: fmt.currency(upiAmount) }) : t("Scan with any UPI app · {formatCurrency} pre-filled", { formatCurrency: fmt.currency(upiAmount) })}</p>
+                  {isPix && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        void navigator.clipboard?.writeText(upiUri).then(
+                          () => toast.success(t("Pix code copied")),
+                          () => toast.error(t("Could not copy the Pix code")),
+                        );
+                      }}
+                    >
+                      {t("Copy Pix code")}
+                    </Button>
+                  )}
                   <p className="text-[11px] text-neutral-500">{t("Also shown on the customer display")}</p>
                 </>
               ) : (
                 <p className="text-center text-xs text-neutral-600">
-                  {t("No UPI id set yet.")} <Link href="/settings" className="font-medium underline">{t("Add your UPI id in Settings → Restaurant")}</Link> {t("to show a payment QR here.")}
+                  {isPix ? (
+                    <>{t("No Pix key set yet.")} <Link href="/settings" className="font-medium underline">{t("Add your Pix key in Settings → Restaurant")}</Link> {t("to show a payment QR here.")}</>
+                  ) : (
+                    <>{t("No UPI id set yet.")} <Link href="/settings" className="font-medium underline">{t("Add your UPI id in Settings → Restaurant")}</Link> {t("to show a payment QR here.")}</>
+                  )}
                 </p>
               )}
             </div>

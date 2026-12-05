@@ -16,6 +16,7 @@ export const TAX_REGIMES = [
   "US_SALES_TAX",
   "EU_VAT",
   "ES_IVA",
+  "BRAZIL",
   "CUSTOM",
 ] as const;
 export type TaxRegime = (typeof TAX_REGIMES)[number];
@@ -78,6 +79,21 @@ export const TAX_REGIME_PRESETS: Record<TaxRegime, TaxRegimePreset> = {
     splitCgstSgst: false,
     exampleRates: "10% (hospitality reduced rate) / 21% (general rate)",
     defaultCountry: "ES",
+  },
+  // Brazilian restaurants advertise final prices (taxes inside). The receipt
+  // line is the approximate tax burden that Lei 12.741/2012 requires on the
+  // consumer's receipt ("Valor aproximado dos tributos", IBPT table). Taxes
+  // themselves are settled by the restaurant's regime (Simples Nacional,
+  // Lucro Presumido…), outside this app.
+  BRAZIL: {
+    regime: "BRAZIL",
+    displayName: "Brasil — Tributos aproximados (Lei 12.741)",
+    defaultMode: "INCLUSIVE",
+    taxLabel: "Tributos aprox.",
+    taxIdLabel: "CNPJ",
+    splitCgstSgst: false,
+    exampleRates: "Informe a carga aproximada por item (tabela IBPT), ex.: 13,45% federal + 18% estadual",
+    defaultCountry: "BR",
   },
   CUSTOM: {
     regime: "CUSTOM",

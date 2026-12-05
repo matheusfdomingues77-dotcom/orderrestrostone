@@ -1,7 +1,8 @@
 "use client";
 
-import { Receipt, ReceiptText } from "lucide-react";
-import { use } from "react";
+import { Check, Copy, Receipt, ReceiptText } from "lucide-react";
+import { use, useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -41,13 +42,15 @@ interface PublicBillResponse {
     payments: { method: string; amount: number }[];
   };
   upi: { vpa: string; payeeName: string } | null;
+  /** Brazil: Pix copia-e-cola for the balance due (null when not BRL / no key). */
+  pix?: { uri: string; amountText: string; payee: string | null } | null;
 }
 
 // Guest-facing page behind the bill QR. No login: the signed token in the URL
 // is the only credential and resolves to one order (see PublicBillService).
 export default function PublicBillPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const localeTag = LOCALE_TAGS[locale];
 
   const { data, isLoading, error } = useQuery({
@@ -60,11 +63,11 @@ export default function PublicBillPage({ params }: { params: Promise<{ token: st
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-2 bg-background px-6 text-center">
         <ReceiptText className="h-10 w-10 text-muted-foreground" />
-        <p className="text-lg font-medium text-foreground">This bill link is not available</p>
+        <p className="text-lg font-medium text-foreground">{t("publicBill.unavailable")}</p>
         <p className="text-sm text-muted-foreground">
           {error instanceof ApiError
             ? error.message
-            : "Ask the restaurant staff to share the bill again."}
+            : t("publicBill.askStaff")}
         </p>
       </div>
     );
@@ -112,7 +115,7 @@ export default function PublicBillPage({ params }: { params: Promise<{ token: st
           <div className="flex flex-col gap-6">
             <div className="flex items-center justify-between rounded-2xl border border-border p-4">
               <div>
-                <p className="text-sm font-medium text-foreground">Order #{order.orderNumber}</p>
+                <p className="text-sm font-medium text-foreground">{t("publicBill.order", { number: order.orderNumber })}</p>
                 <p className="text-xs text-muted-foreground">
                   {new Date(order.createdAt).toLocaleString(localeTag, { timeZone: data?.timezone })}
                   {order.table ? ` · ${order.table.label}` : ""}
@@ -125,7 +128,7 @@ export default function PublicBillPage({ params }: { params: Promise<{ token: st
                     : "rounded-full bg-success/10 px-3 py-1 text-xs font-medium text-success"
                 }
               >
-                {order.isProvisional ? "Payment pending" : "Paid"}
+                {order.isProvisional ? t("publicBill.pending") : t("publicBill.paid")}
               </span>
             </div>
 
@@ -133,9 +136,9 @@ export default function PublicBillPage({ params }: { params: Promise<{ token: st
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border text-xs uppercase text-muted-foreground">
-                    <th className="px-4 py-2 text-left">Item</th>
-                    <th className="px-4 py-2 text-right">Qty</th>
-                    <th className="px-4 py-2 text-right">Amount</th>
+                    <th className="px-4 py-2 text-left">{t("publicBill.item")}</th>
+                    <th className="px-4 py-2 text-right">{t("publicBill.qty")}</th>
+                    <th className="px-4 py-2 text-right">{t("publicBill.amount")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -162,33 +165,33 @@ export default function PublicBillPage({ params }: { params: Promise<{ token: st
             </div>
 
             <div className="flex flex-col gap-1.5 rounded-2xl border border-border p-4 text-sm">
-              <Row label="Subtotal" value={money(order.subtotal)} />
+              <Row label={t("publicBill.subtotal")} value={money(order.subtotal)} />
               {order.discountAmount > 0 && (
-                <Row label="Discount" value={`- ${money(order.discountAmount)}`} />
+                <Row label={t("publicBill.discount")} value={`- ${money(order.discountAmount)}`} />
               )}
               {order.loyaltyDiscountAmount > 0 && (
                 <Row
-                  label="Loyalty"
+                  label={t("publicBill.loyalty")}
                   value={`- ${money(order.loyaltyDiscountAmount)}`}
                 />
               )}
               {order.taxAmount > 0 && (
-                <Row label="Tax" value={money(order.taxAmount)} />
+                <Row label={t("publicBill.tax")} value={money(order.taxAmount)} />
               )}
               {order.tipAmount > 0 && (
-                <Row label="Tip" value={money(order.tipAmount)} />
+                <Row label={t("publicBill.tip")} value={money(order.tipAmount)} />
               )}
               <div className="my-1 border-t border-border" />
               <Row
-                label={order.isProvisional ? "Total due" : "Grand total"}
+                label={order.isProvisional ? t("publicBill.totalDue") : t("publicBill.grandTotal")}
                 value={money(order.totalAmount)}
                 strong
               />
               {order.amountPaid > 0 && (
                 <>
-                  <Row label="Paid" value={money(order.amountPaid)} />
+                  <Row label={t("publicBill.paidSoFar")} value={money(order.amountPaid)} />
                   <Row
-                    label="Balance due"
+                    label={t("publicBill.balanceDue")}
                     value={money(order.balanceDue)}
                     strong
                   />
@@ -202,12 +205,14 @@ export default function PublicBillPage({ params }: { params: Promise<{ token: st
                 className="flex items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-3 text-sm font-medium text-primary-foreground print:hidden"
               >
                 <Receipt className="h-4 w-4" />
-                Pay {money(order.balanceDue)} via UPI
+                {t("publicBill.payUpi", { amount: money(order.balanceDue) })}
               </a>
             )}
 
+            {data?.pix && order.balanceDue > 0 && <PixPay pix={data.pix} />}
+
             <Button variant="outline" className="h-11 print:hidden" onClick={() => window.print()}>
-              Print / Save as PDF
+              {t("publicBill.print")}
             </Button>
           </div>
         )}
@@ -227,6 +232,35 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
     >
       <span>{label}</span>
       <span className="tabular-nums text-foreground">{value}</span>
+    </div>
+  );
+}
+
+// Pix: on a phone the guest copies the code into the bank app (a QR on the
+// same screen cannot be scanned); the QR is there for a second device.
+function PixPay({ pix }: { pix: { uri: string; amountText: string; payee: string | null } }) {
+  const { t } = useI18n();
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="flex flex-col items-center gap-3 rounded-2xl border border-border p-4 print:hidden">
+      <p className="text-sm font-medium text-foreground">{t("publicBill.pixTitle", { amount: pix.amountText })}</p>
+      <QRCodeSVG value={pix.uri} size={168} level="M" marginSize={1} />
+      {pix.payee && <p className="text-xs text-muted-foreground">{pix.payee}</p>}
+      <Button
+        className="h-11 w-full"
+        onClick={() => {
+          void navigator.clipboard?.writeText(pix.uri).then(() => {
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2500);
+          });
+        }}
+      >
+        {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+        {copied ? t("publicBill.pixCopied") : t("publicBill.pixCopy")}
+      </Button>
+      <p className="text-center text-xs text-muted-foreground">
+        {t("publicBill.pixHelp")}
+      </p>
     </div>
   );
 }

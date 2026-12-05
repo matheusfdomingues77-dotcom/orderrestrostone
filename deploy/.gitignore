@@ -1,0 +1,4 @@
+# Segredos e estado de cada servidor: nunca commitar.
+.env
+clients/
+proxy/sites/*.caddy

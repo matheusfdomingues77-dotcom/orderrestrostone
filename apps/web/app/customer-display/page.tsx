@@ -79,15 +79,20 @@ function OrderScreen({ state, currency }: { state: DisplayState; currency?: stri
       </div>
     );
   }
-  if (state.kind === "upi" && currency?.toUpperCase() === "INR") {
+  const isPix = currency?.toUpperCase() === "BRL";
+  if (state.kind === "upi" && (currency?.toUpperCase() === "INR" || isPix)) {
     return (
       <div className="m-auto flex flex-col items-center text-center" data-screen="pay">
-        <p className="text-3xl text-muted-foreground">Scan to pay</p>
+        <p className="text-3xl text-muted-foreground">{isPix ? "Pague com Pix" : "Scan to pay"}</p>
         <p className="mt-2 text-7xl font-semibold tabular-nums tracking-tight">{money(state.total)}</p>
         <div className="mt-8 rounded-3xl bg-white p-6 shadow-xl">
           <QRCodeSVG value={state.uri} size={320} level="M" marginSize={1} />
         </div>
-        <p className="mt-6 text-xl text-muted-foreground">Pay {state.payee ? `to ${state.payee} ` : ""}with GPay, PhonePe, Paytm or any UPI app</p>
+        <p className="mt-6 text-xl text-muted-foreground">
+          {isPix
+            ? `Abra o app do seu banco e escaneie o QR${state.payee ? ` · ${state.payee}` : ""}`
+            : `Pay ${state.payee ? `to ${state.payee} ` : ""}with GPay, PhonePe, Paytm or any UPI app`}
+        </p>
       </div>
     );
   }

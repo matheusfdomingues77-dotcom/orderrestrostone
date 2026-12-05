@@ -58,6 +58,7 @@ import {
 import { ReferralsService } from '../referrals/referrals.service';
 import { VerifactuService } from '../verifactu/verifactu.service';
 import { fromMinor } from '../../payment-gateways/money';
+import { findZoneForPostalCode } from '../delivery/postal-code';
 
 const KOT_FORWARD_STATUSES = [
   'ACCEPTED',
@@ -356,13 +357,12 @@ export class OrdersService {
         deliveryPhone: dto.delivery?.phone,
       };
       if (hasZones && dto.delivery) {
-        const zone = await this.prisma.deliveryZone.findFirst({
-          where: {
-            branchId,
-            isActive: true,
-            pincodes: { has: dto.delivery.pincode },
-          },
-        });
+        const zone = findZoneForPostalCode(
+          await this.prisma.deliveryZone.findMany({
+            where: { branchId, isActive: true },
+          }),
+          dto.delivery.pincode,
+        );
         if (!zone) {
           throw new BadRequestException(
             'Sorry, we do not deliver to that pincode',
@@ -2001,6 +2001,12 @@ export class OrdersService {
           });
         }
 
+        // "CPF na nota" is not a bill figure: it may be given with any
+        // payment, including the last one of a split bill.
+        const taxIdFigure = dto.customerTaxId
+          ? { customerTaxId: dto.customerTaxId }
+          : {};
+
         // The bill's figures are fixed by the first payment, whether or not
         // it settles the bill.
         const lockedFigures = locked
@@ -2027,7 +2033,11 @@ export class OrdersService {
         if (!settlement.fullyPaid) {
           await tx.order.update({
             where: { id: orderId, status: 'OPEN' },
-            data: { ...lockedFigures, payments: { create: paymentRows } },
+            data: {
+              ...lockedFigures,
+              ...taxIdFigure,
+              payments: { create: paymentRows },
+            },
           });
           return;
         }
@@ -2094,6 +2104,7 @@ export class OrdersService {
           where: { id: orderId, status: 'OPEN' },
           data: {
             ...lockedFigures,
+            ...taxIdFigure,
             status: 'PAID',
             billedAt: new Date(),
             payments: { create: paymentRows },

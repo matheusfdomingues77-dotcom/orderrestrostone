@@ -80,6 +80,8 @@ export function createStaffFormat(
       return name && Object.hasOwn(ROLE_LABELS, name) ? t(ROLE_LABELS[name as StaffRole]) : label;
     },
     code(value: string) {
+      // Brazil pays by QR with Pix: the UPI method is shown as Pix there.
+      if (value === "UPI" && restaurantCurrency === "BRL") return t("Pix");
       const label = Object.hasOwn(CODE_LABELS, value)
         ? CODE_LABELS[value]
         : value.charAt(0).toUpperCase() + value.slice(1).toLowerCase().replaceAll("_", " ");

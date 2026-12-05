@@ -20,6 +20,8 @@ export function buildUpiUri(opts: {
 }
 
 export interface ReceiptUpi {
+  /** Which instant-payment rail the QR is for. Absent = UPI (India). */
+  scheme?: 'UPI' | 'PIX';
   /** upi://pay link for the amount still due. */
   uri: string;
   amountText: string;

@@ -40,8 +40,12 @@ export class UpdateService {
 
     const currentVersion = (process.env.APP_VERSION ?? '').trim() || 'dev';
     let latestVersion: string | null = null;
+    // Hosted BR fork: releases are rolled out by the operator (deploy/), not
+    // pulled from the upstream project, so the check can be switched off.
+    const checkDisabled =
+      (process.env.UPDATE_CHECK ?? '').trim().toLowerCase() === 'off';
     try {
-      latestVersion = await this.fetchLatestTag();
+      if (!checkDisabled) latestVersion = await this.fetchLatestTag();
     } catch (err) {
       this.logger.warn(
         `update check failed: ${err instanceof Error ? err.message : String(err)}`,

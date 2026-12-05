@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { toast } from "@/lib/toast";
 import {
   RESTAURANT_NAME_MAX_LENGTH,
+  normalizePixKey,
   TAX_REGIME_PRESETS,
   TAX_REGIMES,
   type TaxMode,
@@ -189,6 +190,9 @@ function GeneralSettingsForm({
   const [timezone, setTimezone] = useState(restaurant.timezone);
   const [upiVpa, setUpiVpa] = useState(restaurant.upiVpa ?? "");
   const [upiPayeeName, setUpiPayeeName] = useState(restaurant.upiPayeeName ?? "");
+  const [pixKey, setPixKey] = useState(restaurant.pixKey ?? "");
+  const [pixMerchantName, setPixMerchantName] = useState(restaurant.pixMerchantName ?? "");
+  const [pixMerchantCity, setPixMerchantCity] = useState(restaurant.pixMerchantCity ?? "");
   const [loyaltyPointValue, setLoyaltyPointValue] = useState(restaurant.loyaltyPointValue);
   const [loyaltyEarnPerCurrency, setLoyaltyEarnPerCurrency] = useState(
     String(restaurant.loyaltyEarnPerCurrency),
@@ -216,6 +220,9 @@ function GeneralSettingsForm({
   const [taxMode, setTaxMode] = useState<TaxMode>(branch.taxMode);
   const [taxLabel, setTaxLabel] = useState(branch.taxLabel ?? "");
   const [taxId, setTaxId] = useState(branch.taxId ?? "");
+  const [serviceCharge, setServiceCharge] = useState(
+    branch.serviceChargePercent == null ? "" : String(branch.serviceChargePercent),
+  );
 
   const preset = TAX_REGIME_PRESETS[taxRegime];
 
@@ -225,6 +232,10 @@ function GeneralSettingsForm({
 
   const onSubmitRestaurant = (e: React.FormEvent) => {
     e.preventDefault();
+    if (pixKey.trim() && !normalizePixKey(pixKey)) {
+      saveToast.error(t("Enter a valid Pix key (CPF, CNPJ, e-mail, +55 phone or random key)"));
+      return;
+    }
     updateRestaurant.mutate(
       {
         name,
@@ -234,6 +245,9 @@ function GeneralSettingsForm({
         timezone,
         upiVpa: upiVpa.trim() || null,
         upiPayeeName: upiPayeeName.trim() || null,
+        pixKey: pixKey.trim() || null,
+        pixMerchantName: pixMerchantName.trim() || null,
+        pixMerchantCity: pixMerchantCity.trim() || null,
         loyaltyPointValue: Number(loyaltyPointValue) || 0,
         loyaltyEarnPerCurrency: Number(loyaltyEarnPerCurrency) || 1,
         referralEnabled,
@@ -266,6 +280,8 @@ function GeneralSettingsForm({
         taxMode,
         taxLabel: taxLabel || null,
         taxId: taxId || null,
+        serviceChargePercent:
+          serviceCharge.trim() === "" ? null : Math.min(Math.max(Math.round(Number(serviceCharge) || 0), 0), 30),
       },
       {
         onSuccess: () => toast.success(t("Branch details saved")),
@@ -564,6 +580,43 @@ function GeneralSettingsForm({
             </label>
           </div>
 
+          {currency.toUpperCase() === "BRL" ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-2 sm:col-span-2">
+              <Label htmlFor="r-pix-key">{t("Pix key (for QR payments)")}</Label>
+              <Input
+                id="r-pix-key"
+                value={pixKey}
+                onChange={(e) => setPixKey(e.target.value)}
+                placeholder={t("CNPJ, e-mail, +55 phone or random key")}
+                autoComplete="off"
+              />
+              <p className="text-xs text-muted-foreground">
+                {t("Shown as a Pix QR (and copy-and-paste code) at checkout, on the customer display, on the bill link and on the printed bill, with the amount due filled in.")}
+              </p>
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="r-pix-name">{t("Pix receiver name")}</Label>
+              <Input
+                id="r-pix-name"
+                value={pixMerchantName}
+                onChange={(e) => setPixMerchantName(e.target.value)}
+                placeholder={name.slice(0, 25)}
+                maxLength={25}
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="r-pix-city">{t("Pix receiver city")}</Label>
+              <Input
+                id="r-pix-city"
+                value={pixMerchantCity}
+                onChange={(e) => setPixMerchantCity(e.target.value)}
+                placeholder={t("City")}
+                maxLength={15}
+              />
+            </div>
+          </div>
+          ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-2">
               <Label htmlFor="r-upi">{t("UPI id (for QR payments)")}</Label>
@@ -589,6 +642,7 @@ function GeneralSettingsForm({
               />
             </div>
           </div>
+          )}
 
           <StatusNote note={saveNote} onClear={clearSaveNote} />
           <Button type="submit" disabled={updateRestaurant.isPending} className="self-start">
@@ -679,6 +733,21 @@ function GeneralSettingsForm({
               placeholder={preset.taxLabel}
             />
           </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="b-service-charge">{t("Service charge (%)")}</Label>
+            <Input
+              id="b-service-charge"
+              type="number"
+              min="0"
+              max="30"
+              step="1"
+              value={serviceCharge}
+              onChange={(e) => setServiceCharge(e.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">
+              {t("Suggested at checkout as the tip. Leave empty to turn it off.")}
+            </p>
+          </div>
 
           <Button type="submit" disabled={updateBranch.isPending} className="self-start">
             {updateBranch.isPending ? t("Saving…") : t("Save branch")}
@@ -688,11 +757,11 @@ function GeneralSettingsForm({
 
       <p className="text-xs text-muted-foreground">{t("Nodedr OrderRestro is free software under the GNU AGPL-3.0. The source code of the version you are using is available to every user of this service at")} <a
           className="underline"
-          href="https://github.com/Raktim94/nodedr-restaurant-pos"
+          href="https://github.com/matheusfdomingues77-dotcom/orderrestrostone"
           target="_blank"
           rel="noopener noreferrer"
         >
-          github.com/Raktim94/nodedr-restaurant-pos
+          github.com/matheusfdomingues77-dotcom/orderrestrostone
         </a>
         .
       </p>
