@@ -24,6 +24,11 @@ import {
   resolveProfile,
   type PrinterProfile,
 } from './escpos/encoder';
+import {
+  receiptDisplayLocale,
+  receiptLang,
+  receiptText,
+} from './receipt-text';
 
 export { resolveProfile, type PrinterProfile } from './escpos/encoder';
 
@@ -132,7 +137,10 @@ export function buildReceiptEscPosJob({
   openDrawer?: boolean;
 } & JobFormat): PrintResult {
   const w = new EscposWriter(profile);
-  const formatter = moneyFormatter(currency, locale);
+  const lang = receiptLang(locale, branch.taxRegime);
+  const T = receiptText(lang);
+  const shownLocale = receiptDisplayLocale(lang, locale);
+  const formatter = moneyFormatter(currency, shownLocale);
   const money = (amount: number) =>
     formatter
       .formatToParts(amount)
@@ -153,17 +161,17 @@ export function buildReceiptEscPosJob({
   w.text(restaurantName, { align: 'center', bold: true, size: 'big' });
   w.text(branch.name, { align: 'center' });
   if (branch.address) w.text(branch.address, { align: 'center' });
-  if (branch.phone) w.text(`Ph: ${branch.phone}`, { align: 'center' });
+  if (branch.phone) w.text(`${T.phone}: ${branch.phone}`, { align: 'center' });
   if (taxIdValue) {
     w.text(`${taxIdLabel}: ${taxIdValue}`, { align: 'center' });
   }
   w.rule();
-  w.text(stamp(order.createdAt, { timeZone, locale }));
-  w.text(`Order: #${order.orderNumber} - ${order.type.replace('_', ' ')}`);
-  if (order.table) w.text(`Table: ${order.table.label}`);
+  w.text(stamp(order.createdAt, { timeZone, locale: shownLocale }));
+  w.text(`${T.order}: #${order.orderNumber} - ${T.orderType(order.type)}`);
+  if (order.table) w.text(`${T.table}: ${order.table.label}`);
   if (order.customer) {
     w.text(
-      `Guest: ${order.customer.name}${order.customer.phone ? ` - ${order.customer.phone}` : ''}`,
+      `${T.guest}: ${order.customer.name}${order.customer.phone ? ` - ${order.customer.phone}` : ''}`,
     );
   }
   if (order.customerTaxId) {
@@ -186,19 +194,19 @@ export function buildReceiptEscPosJob({
   w.rule();
 
   if (branch.taxMode === 'EXCLUSIVE') {
-    w.row('Subtotal', money(order.subtotal - order.taxAmount));
+    w.row(T.subtotal, money(order.subtotal - order.taxAmount));
     if (order.discountAmount > 0) {
       w.row(
-        discountLabel(order.discountPercent),
+        T.discount(order.discountPercent),
         `-${money(order.discountAmount)}`,
       );
     }
     if (order.taxAmount > 0) w.row(taxLabel, money(order.taxAmount));
   } else {
-    w.row('Subtotal', money(order.subtotal));
+    w.row(T.subtotal, money(order.subtotal));
     if (order.discountAmount > 0) {
       w.row(
-        discountLabel(order.discountPercent),
+        T.discount(order.discountPercent),
         `-${money(order.discountAmount)}`,
       );
     }
@@ -211,22 +219,22 @@ export function buildReceiptEscPosJob({
         w.row('CGST (incl.)', money(half));
         w.row('SGST (incl.)', money(order.taxAmount - half));
       } else {
-        w.row(`${taxLabel} (incl.)`, money(order.taxAmount));
+        w.row(`${taxLabel} (${T.incl})`, money(order.taxAmount));
       }
     }
   }
   if (order.loyaltyDiscountAmount > 0) {
     w.row(
-      `Loyalty (${order.loyaltyPointsRedeemed} pts)`,
+      T.loyalty(order.loyaltyPointsRedeemed),
       `-${money(order.loyaltyDiscountAmount)}`,
     );
   }
   if ((order.deliveryFee ?? 0) > 0) {
-    w.row('Delivery', money(order.deliveryFee ?? 0));
+    w.row(T.delivery, money(order.deliveryFee ?? 0));
   }
-  if (order.tipAmount > 0) w.row('Tip', money(order.tipAmount));
+  if (order.tipAmount > 0) w.row(T.tip, money(order.tipAmount));
   w.rule();
-  w.row(order.isProvisional ? 'TOTAL DUE' : 'TOTAL', money(order.totalAmount), {
+  w.row(order.isProvisional ? T.totalDue : lang === 'en' ? 'TOTAL' : T.grandTotal, money(order.totalAmount), {
     bold: true,
     size: 'tall',
   });
@@ -234,17 +242,17 @@ export function buildReceiptEscPosJob({
   if (order.payments.length > 0) {
     w.rule();
     for (const p of order.payments) {
-      w.row(`Paid (${p.method})`, money(p.amount));
+      w.row(T.paid(p.method), money(p.amount));
       if (p.tendered != null && p.changeGiven != null && p.changeGiven > 0) {
-        w.row(`  Received`, money(p.tendered));
-        w.row(`  Change`, money(p.changeGiven));
+        w.row(`  ${T.received}`, money(p.tendered));
+        w.row(`  ${T.change}`, money(p.changeGiven));
       }
     }
   }
   if (order.amountPaid !== undefined && order.balanceDue !== undefined) {
     w.rule();
-    w.row('Amount paid', money(order.amountPaid));
-    w.row('Balance due', money(order.balanceDue), { bold: true });
+    w.row(T.amountPaid, money(order.amountPaid));
+    w.row(T.balanceDue, money(order.balanceDue), { bold: true });
   }
 
   if (order.verifactu && !order.isProvisional) {
@@ -262,19 +270,17 @@ export function buildReceiptEscPosJob({
   if (order.upi && order.isProvisional) {
     w.rule();
     w.text(
-      order.upi.scheme === 'PIX' ? 'Pague com Pix' : 'Scan to pay by UPI',
+      order.upi.scheme === 'PIX' ? T.scanPix : T.scanUpi,
       { align: 'center', bold: true },
     );
     w.qr(order.upi.uri);
-    w.text(`Amount: ${order.upi.amountText}`, { align: 'center', bold: true });
+    w.text(`${T.qrAmount}: ${order.upi.amountText}`, { align: 'center', bold: true });
     if (order.upi.payee) w.text(order.upi.payee, { align: 'center' });
   }
 
   w.rule();
   w.text(
-    order.isProvisional
-      ? 'Bill only - not a receipt. Payment pending.'
-      : 'Thank you! Visit again.',
+    order.isProvisional ? T.billFooter : T.thanksFooter,
     { align: 'center' },
   );
   return {
