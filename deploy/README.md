@@ -26,7 +26,7 @@ Internet ──443──▶ Caddy (ors-caddy) ──rede ors-edge──▶ ors-<
 - Firewall liberando apenas as portas 22, 80 e 443:
   `ufw allow OpenSSH && ufw allow 80,443/tcp && ufw allow 443/udp && ufw enable`.
 - DNS do domínio da Largestone: um registro **curinga** `*.<BASE_DOMAIN>  A  <IP da VPS>`.
-  - Exemplo: `*.pedidos.largestonegroup.com.br`.
+  - Exemplo: `*.comanda.largestonegroup.com`.
 
 ## Instalação do servidor (uma vez)
 ```bash
@@ -115,6 +115,28 @@ Configurações.
   client_compose bistro start backend web
   ```
   Teste a restauração num cliente de homologação antes de precisar dela de verdade.
+
+## Demonstração pública
+Uma stack de exemplo para o site da Largestone: o visitante entra sem cadastro, como dono de um restaurante
+brasileiro fictício (cardápio, 12 mesas com QR, Pix, 10% de serviço, entrega por CEP e alguns pedidos).
+A cada 3 horas os dados voltam ao estado original.
+
+1. No DNS da Largestone (Hostinger), crie `demo.largestonegroup.com  A  <IP da VPS>`. O curinga do
+   `BASE_DOMAIN` já cobre `demo.<BASE_DOMAIN>`.
+2. Na VPS:
+   ```bash
+   deploy/demo.sh demo demo.largestonegroup.com
+   ```
+3. Agende a limpeza com a linha que o script mostra no final (`crontab -e`, em UTC).
+4. No site, aponte o botão "Quero conhecer o sistema" para `https://demo.largestonegroup.com/demo`, que entra
+   direto na demonstração.
+
+Detalhes:
+- Os dados vêm de `deploy/demo/seed-br.mjs` e podem ser editados à vontade.
+- O modo demo (`DEMO_MODE=true`) bloqueia usuários, chaves de API, webhooks, uploads, backups e e-mail.
+- A chave Pix da demo é aleatória e não pertence a ninguém: um app de banco lê o QR, mas não acha a chave.
+- `deploy/demo-reset.sh` apaga o banco inteiro e por isso só roda em stacks com `DEMO_MODE=true`.
+- O `update.sh` atualiza a demo junto com os clientes.
 
 ## Operação
 - Ver logs com `source deploy/lib.sh && client_compose bistro logs -f backend`.

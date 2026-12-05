@@ -417,5 +417,10 @@
   "publicBill.pixCopied": "Code copied",
   "publicBill.pixHelp": "Open your bank app, choose Pix copy and paste and paste the code. Then show the receipt to the staff.",
   "legal.sourceCode": "Source code",
-  "landing.tagline": "Digital menu and order management for restaurants."
+  "landing.tagline": "Digital menu and order management for restaurants.",
+  "demo.opening": "Opening the {name} demo…",
+  "demo.noSignup": "No sign-up. No password.",
+  "demo.notDemo": "This server is not the public demo.",
+  "demo.failed": "The demo could not start. Please try again in a minute.",
+  "demo.retry": "Try again"
 }

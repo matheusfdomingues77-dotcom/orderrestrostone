@@ -37,6 +37,9 @@ Projeto para seleção de um projeto do Github já desenvolvido de um QRcode men
 ## Hospedagem (produção)
 - `deploy/`: uma stack isolada por restaurante (Postgres + backend + web) atrás de um Caddy com HTTPS automático. Runbook e checklist de onboarding em `deploy/README.md`.
 - Scripts: `build.sh`, `update.sh`, `new-client.sh <slug> [dominio]`, `backup.sh`.
+- Demonstração pública: `demo.sh <slug> [dominio]` sobe com `DEMO_MODE=true` e dados BR de `deploy/demo/seed-br.mjs`.
+  - `demo-reset.sh <slug>` apaga o banco e semeia de novo (cron a cada 3 h). Só roda em stacks de demo.
+  - Entrada sem senha: `/demo`.
 - Segredos ficam em `deploy/.env` e `deploy/clients/` (git-ignored).
 - Atualizador do app desligado (`UPDATE_CHECK=off`): quem atualiza é a Largestone.
 - Testar no Windows (Git Bash): `export MSYS2_ARG_CONV_EXCL="ors-;/etc;/uploads"`, com `BASE_DOMAIN=localhost`.

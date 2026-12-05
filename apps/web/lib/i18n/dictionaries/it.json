@@ -417,5 +417,10 @@
   "publicBill.pixCopied": "Codice copiato",
   "publicBill.pixHelp": "Apri l’app della banca, scegli Pix copia e incolla e incolla il codice. Poi mostra la ricevuta al personale.",
   "legal.sourceCode": "Codice sorgente",
-  "landing.tagline": "Menu digitale e gestione degli ordini per ristoranti."
+  "landing.tagline": "Menu digitale e gestione degli ordini per ristoranti.",
+  "demo.opening": "Apertura della demo di {name}…",
+  "demo.noSignup": "Nessuna registrazione, nessuna password.",
+  "demo.notDemo": "Questo server non è la demo pubblica.",
+  "demo.failed": "Impossibile avviare la demo. Riprova tra un minuto.",
+  "demo.retry": "Riprova"
 }

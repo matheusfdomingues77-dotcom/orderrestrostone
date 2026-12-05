@@ -418,5 +418,10 @@
   "publicBill.pixCopied": "Código copiado",
   "publicBill.pixHelp": "Abra o app do banco, escolha Pix copia e cola e cole o código. Depois mostre o comprovante à equipe.",
   "legal.sourceCode": "Código-fonte",
-  "landing.tagline": "Cardápio digital e gestão de pedidos para restaurantes."
+  "landing.tagline": "Cardápio digital e gestão de pedidos para restaurantes.",
+  "demo.opening": "Abrindo a demonstração do {name}…",
+  "demo.noSignup": "Sem cadastro e sem senha.",
+  "demo.notDemo": "Este servidor não é a demonstração pública.",
+  "demo.failed": "Não foi possível abrir a demonstração. Tente de novo em um minuto.",
+  "demo.retry": "Tentar de novo"
 }

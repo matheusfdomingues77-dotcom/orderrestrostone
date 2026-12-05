@@ -46,6 +46,11 @@ services:
       # Updates are rolled out by the operator with deploy/update.sh, never
       # pulled from the upstream project from inside the app.
       UPDATE_CHECK: "off"
+      # Public demo only (deploy/demo.sh): sign-in without password as
+      # DEMO_USER_EMAIL, risky features off, data wiped by deploy/demo-reset.sh.
+      DEMO_MODE: ${DEMO_MODE:-false}
+      DEMO_USER_EMAIL: ${DEMO_USER_EMAIL:-}
+      DEMO_RESET_HOURS: ${DEMO_RESET_HOURS:-3}
     volumes:
       - uploads_data:/data/uploads
       - state:/data/state
