@@ -441,7 +441,7 @@ export function CheckoutPanel({
   const partialLabel = t("Record partial payment · {currency}", { currency: fmt.currency(plan.applied) });
 
   return (
-    <div className="flex h-full flex-col gap-5 overflow-y-auto">
+    <div className="flex h-full flex-col gap-5 overflow-y-auto overflow-x-hidden">
       <StatusNote note={note} onClear={clearNote} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap justify-end gap-2">
@@ -484,12 +484,13 @@ export function CheckoutPanel({
               </p>
             )}
           </div>
-          <div className="flex shrink-0 flex-wrap justify-end gap-2">
+          {/* Long labels ("Comanda de cozinha (impressora térmica)") wrap inside the narrow side panel. */}
+          <div className="flex min-w-0 max-w-full flex-wrap justify-end gap-2">
           <Button
             type="button"
             variant="outline"
             size="sm"
-            className="shrink-0"
+            className="h-auto min-h-8 max-w-full whitespace-normal py-1.5 text-left"
             onClick={() => branchId && openKotPrint(t, order.id, branchId)}
           >
             <Printer className="h-4 w-4" />
@@ -499,7 +500,7 @@ export function CheckoutPanel({
             type="button"
             variant="outline"
             size="sm"
-            className="shrink-0"
+            className="h-auto min-h-8 max-w-full whitespace-normal py-1.5 text-left"
             disabled={printKot.isPending}
             onClick={() => printKotNow(false)}
           >

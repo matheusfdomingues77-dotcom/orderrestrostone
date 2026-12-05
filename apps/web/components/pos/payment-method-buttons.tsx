@@ -1,6 +1,7 @@
 "use client";
 
 import { useI18n } from "@/lib/i18n/context";
+import { useStaffFormat } from "@/hooks/use-staff-format";
 import {
   Banknote,
   Building2,
@@ -41,6 +42,7 @@ export function PaymentMethodButtons<T extends string>({
   labels?: Partial<Record<string, string>>;
 }) {
   const { t } = useI18n();
+  const fmt = useStaffFormat();
 
   const label = providedLabel ?? t("Payment method");
   return (
@@ -52,7 +54,7 @@ export function PaymentMethodButtons<T extends string>({
       {methods.map((m) => {
         const meta = META[m] ?? { label: m, Icon: Wallet };
         const Icon = meta.Icon;
-        const text = labels?.[m] ?? meta.label;
+        const text = labels?.[m] ?? (m === "UPI" ? fmt.code(m) : meta.label);
         const active = value === m;
         return (
           <button
@@ -69,7 +71,7 @@ export function PaymentMethodButtons<T extends string>({
             )}
           >
             <Icon className="h-[18px] w-[18px]" />
-            {META[m] ? t(text) : text}
+            {META[m] && m !== "UPI" ? t(text) : text}
           </button>
         );
       })}

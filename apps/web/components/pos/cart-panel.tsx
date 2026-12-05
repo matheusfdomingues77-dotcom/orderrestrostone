@@ -129,7 +129,7 @@ export function CartPanel({
               {(value: string | null) => {
                 const t = tables.find((table) => table.id === value);
                 if (!t) return translate("Select table");
-                return `${t.name ?? `Table ${t.number}`}${t.status === "OCCUPIED" ? " (occupied)" : ""}`;
+                return `${t.name ?? translate("Table {number}", { number: t.number })}${t.status === "OCCUPIED" ? ` ${translate("(occupied)")}` : ""}`;
               }}
             </SelectValue>
           </SelectTrigger>
