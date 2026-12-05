@@ -49,7 +49,7 @@ const S = {
     'https://www.mercadopago.com.br/developers/pt/docs/your-integrations/notifications/webhooks',
 };
 
-const NO_ADAPTER = 'No OrderRestro integration yet: listed for reference only.';
+const NO_ADAPTER = 'No Largestone Comanda integration yet: listed for reference only.';
 
 export const BUILTIN_CATALOG: CatalogSeed[] = [
   {

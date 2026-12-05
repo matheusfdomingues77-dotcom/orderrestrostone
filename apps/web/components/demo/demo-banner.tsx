@@ -1,6 +1,7 @@
 "use client";
 
 import { useStaffFormat } from "@/hooks/use-staff-format";
+import { BRAND } from "@/lib/brand";
 import { useI18n } from "@/lib/i18n/context";
 import { useDemoInfo } from "@/hooks/use-demo";
 
@@ -19,7 +20,7 @@ export function DemoBanner() {
           ? t("Everything resets every {hours} hours (next about {time}). Some admin features are switched off.", { hours: data.resetEveryHours ?? "", time: at })
           : t("Everything resets every {hours} hours. Some admin features are switched off.", { hours: data.resetEveryHours ?? "" })}
       </span>
-      <a href="https://orderrestro.nodedr.com/" className="underline">{t("Get OrderRestro")}</a>
+      <a href={BRAND.site} className="underline">{t("Get Largestone Comanda")}</a>
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { api, ApiError } from "@/lib/api";
 import { useI18n } from "@/lib/i18n/context";
+import { SourceLink } from "@/components/layout/source-link";
 import { LOCALE_TAGS } from "@/lib/i18n/locales";
 import { formatCurrency } from "@/lib/format";
 import { buildUpiUri } from "@/lib/upi";
@@ -216,6 +217,9 @@ export default function PublicBillPage({ params }: { params: Promise<{ token: st
             </Button>
           </div>
         )}
+        <p className="mt-8 text-center text-xs text-muted-foreground print:hidden">
+          <SourceLink label={t("legal.sourceCode")} />
+        </p>
       </main>
     </div>
   );

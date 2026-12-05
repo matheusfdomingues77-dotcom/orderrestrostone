@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useI18n } from "@/lib/i18n/context";
+import { SourceLink } from "@/components/layout/source-link";
 import { LOCALE_TAGS } from "@/lib/i18n/locales";
 import { api, ApiError } from "@/lib/api";
 import { playSuccessChime, vibrateSuccess } from "@/lib/celebrate";
@@ -650,6 +651,7 @@ export default function PublicMenuPage({
         {data?.taxMode === "EXCLUSIVE"
           ? t("order.taxAddedAtBill")
           : t("order.pricesIncludeTax")}
+        <span className="mt-2 block"><SourceLink label={t("legal.sourceCode")} /></span>
       </footer>
 
       {cartCount > 0 && (

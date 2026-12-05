@@ -1,58 +1,44 @@
 "use client";
 
-import { MotionConfig } from "motion/react";
+import Link from "next/link";
 import { AuthRedirectGate } from "@/components/marketing/auth-redirect-gate";
-import { ArchitectureWalkthrough } from "@/components/marketing/architecture-walkthrough";
-import { ClaimedLanding } from "@/components/marketing/claimed-landing";
-import { Features } from "@/components/marketing/features";
-import { Hero } from "@/components/marketing/hero";
-import { InstallSection } from "@/components/marketing/install-section";
-import { MarketingFooter } from "@/components/marketing/marketing-footer";
-import { MarketingNav } from "@/components/marketing/marketing-nav";
-import { ProductShowcase } from "@/components/marketing/product-showcase";
-import { SecuritySection } from "@/components/marketing/security-section";
+import { Logo } from "@/components/layout/logo";
+import { SourceLink } from "@/components/layout/source-link";
+import { Button } from "@/components/ui/button";
 import { useSetupStatus } from "@/hooks/use-setup-status";
+import { BRAND } from "@/lib/brand";
+import { useI18n } from "@/lib/i18n/context";
 
-export default function MarketingHomePage() {
+// The public root of a restaurant's instance: its staff come here to sign in.
+// (The upstream NodeDR sales page is not shown: this product has its own brand.)
+export default function HomePage() {
   const { data, isLoading } = useSetupStatus();
+  const { t } = useI18n();
 
-  // Until we know: render nothing rather than flash the full sales pitch
-  // (or the minimal claimed view) and then swap it a moment later.
-  if (isLoading) {
-    return null;
-  }
-
-  // This instance already has a restaurant registered — the public root is
-  // now a live business's front door, not an unclaimed install's sales
-  // page. Show only what a returning visitor actually needs.
-  if (data?.isSetup) {
-    return (
-      <div className="flex min-h-full flex-col">
-        <AuthRedirectGate />
-        <ClaimedLanding />
-      </div>
-    );
-  }
+  // Until we know whether sign-up is open, render nothing rather than flash a button.
+  if (isLoading) return null;
 
   return (
-    // reducedMotion="user" makes every Motion animation on this page defer
-    // to the OS prefers-reduced-motion setting automatically (transforms
-    // swap for instant/opacity-only changes) instead of threading
-    // useReducedMotion() through every component individually.
-    <MotionConfig reducedMotion="user">
-      <div className="flex min-h-full flex-col">
-        <AuthRedirectGate />
-        <MarketingNav />
-        <main id="main-content">
-          <Hero />
-          <ProductShowcase />
-          <ArchitectureWalkthrough />
-          <Features />
-          <SecuritySection />
-          <InstallSection />
-        </main>
-        <MarketingFooter />
+    <div className="flex min-h-full flex-col items-center justify-center px-4 py-24 text-center sm:px-6">
+      {data?.isSetup && <AuthRedirectGate />}
+      <Logo size={56} />
+      <h1 className="mt-6 text-2xl font-semibold tracking-tight text-foreground">{BRAND.name}</h1>
+      <p className="mt-2 max-w-sm text-sm text-muted-foreground">{t("landing.tagline")}</p>
+      <div className="mt-8 flex items-center gap-3">
+        <Button size="lg" nativeButton={false} render={<Link href="/login" />}>
+          {t("signup.signIn")}
+        </Button>
+        {data?.signupOpen && (
+          <Button variant="outline" size="lg" nativeButton={false} render={<Link href="/signup" />}>
+            {t("signup.create")}
+          </Button>
+        )}
       </div>
-    </MotionConfig>
+      <p className="mt-16 text-xs text-muted-foreground">
+        <a href={BRAND.site} target="_blank" rel="noopener noreferrer" className="hover:underline">{BRAND.company}</a>
+        {" · "}
+        <SourceLink label={t("legal.sourceCode")} />
+      </p>
+    </div>
   );
 }

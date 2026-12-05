@@ -374,7 +374,7 @@
   "You can rate once your order is complete and paid": "You can rate once your order is complete and paid",
   "Thank you, this order was already rated": "Thank you, this order was already rated",
   "signup.closedTitle": "Registration is closed",
-  "signup.closedBody": "This OrderRestro installation has already been set up. Please sign in or contact the restaurant administrator for access.",
+  "signup.closedBody": "This Largestone Comanda installation has already been set up. Please sign in or contact the restaurant administrator for access.",
   "signup.statusError": "Can't reach the server right now, so sign-up is unavailable. Check the connection and try again.",
   "signup.retry": "Try again",
   "signup.setupToken": "Setup token",
@@ -415,5 +415,7 @@
   "publicBill.pixTitle": "Pay {amount} with Pix",
   "publicBill.pixCopy": "Copy Pix code (copy and paste)",
   "publicBill.pixCopied": "Code copied",
-  "publicBill.pixHelp": "Open your bank app, choose Pix copy and paste and paste the code. Then show the receipt to the staff."
+  "publicBill.pixHelp": "Open your bank app, choose Pix copy and paste and paste the code. Then show the receipt to the staff.",
+  "legal.sourceCode": "Source code",
+  "landing.tagline": "Digital menu and order management for restaurants."
 }

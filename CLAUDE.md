@@ -11,6 +11,9 @@ Projeto para seleção de um projeto do Github já desenvolvido de um QRcode men
 - Hospedagem: web, no domínio da Largestone Group ou no domínio do cliente.
 - Licença AGPL-3.0: o código modificado precisa ficar público (fork público + link para o código-fonte no app).
 - O nome e o logo "NodeDR OrderRestro" não são licenciados: o produto BR precisa de marca própria (ver `COMMERCIAL-LICENSE.md`).
+- Marca: **Largestone Comanda**, definida em `apps/web/lib/brand.ts` (nome, links e código-fonte). O logo provisório fica em `public/logo.png` e `public/icons/`.
+  - Identificadores técnicos continuam `OrderRestro`/`nodedr`: cabeçalhos `X-OrderRestro-*`, chaves de armazenamento e o escopo `@nodedr-restaurant`.
+  - Textos sobre o app de celular continuam citando "OrderRestro", porque o app é o da NodeDR.
 
 ## Escopo da v1 (mercado BR)
 - Pedido na mesa via QR e garçom lançando pedido na mesa.
