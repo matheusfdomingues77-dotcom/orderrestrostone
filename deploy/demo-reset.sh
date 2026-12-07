@@ -25,6 +25,11 @@ for _ in $(seq 1 90); do
 done
 [[ -n "$ready" ]] || die "o backend de '$slug' não respondeu em 3 minutos (veja: docker logs ors-$slug-backend-1)"
 
+# Fotos dos pratos: limpa os uploads do reset anterior e copia as fotos para o container.
+client_compose "$slug" exec -T backend sh -c 'rm -rf /data/uploads/* /tmp/fotos' >/dev/null
+if [[ -d "$DEPLOY_DIR/demo/fotos" ]]; then
+  client_compose "$slug" cp "$DEPLOY_DIR/demo/fotos" backend:/tmp/fotos >/dev/null
+fi
 client_compose "$slug" exec -T backend node --input-type=module - <"$DEPLOY_DIR/demo/seed-br.mjs"
 client_compose "$slug" start web >/dev/null
 echo "$(date -Iseconds) demo $slug restaurada"

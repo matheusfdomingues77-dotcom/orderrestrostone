@@ -39,6 +39,8 @@ Projeto para seleção de um projeto do Github já desenvolvido de um QRcode men
 - Scripts: `build.sh`, `update.sh`, `new-client.sh <slug> [dominio]`, `backup.sh`.
 - Demonstração pública: `demo.sh <slug> [dominio]` sobe com `DEMO_MODE=true` e dados BR de `deploy/demo/seed-br.mjs`.
   - `demo-reset.sh <slug>` apaga o banco e semeia de novo (cron a cada 3 h). Só roda em stacks de demo.
+  - Fotos dos pratos em `deploy/demo/fotos/` (Wikimedia Commons, CC BY/CC BY-SA/CC0; créditos em `CREDITOS.md`). O reset copia as fotos para o container e o seed as envia pelo upload. Ao trocar uma foto, atualize o `CREDITOS.md`.
+  - A demo oficial roda no PC da Largestone, atrás de um Cloudflare Tunnel (`democomanda.largestonegroup.com`). Tarefas do Windows `ComandaDemo-Tunnel` e `ComandaDemo-Reset` (scripts em `C:\Users\Mathan\comanda-demo\`, fora do repositório).
   - Entrada sem senha: `/demo`.
 - Segredos ficam em `deploy/.env` e `deploy/clients/` (git-ignored).
 - Atualizador do app desligado (`UPDATE_CHECK=off`): quem atualiza é a Largestone.

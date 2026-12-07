@@ -4,6 +4,7 @@
 //   docker exec -i <backend> node --input-type=module - < deploy/demo/seed-br.mjs
 // Needs in the backend environment: DEMO_MODE=true, DEMO_USER_EMAIL and SETUP_TOKEN.
 import { randomBytes, randomUUID } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
 
 const BASE = `http://localhost:${process.env.PORT || 4000}/api/v1`;
 const EMAIL = process.env.DEMO_USER_EMAIL;
@@ -109,6 +110,25 @@ const sides = await api('POST', '/menu/modifier-groups', {
     { name: 'Couve extra', priceAdjustment: 6, sortOrder: 2 },
   ],
 });
+// Photos (deploy/demo/fotos, credits in CREDITOS.md): demo-reset.sh copies them
+// into the container. Without the folder the menu simply has no pictures.
+const PHOTO_DIR = process.env.PHOTO_DIR || '/tmp/fotos';
+const photos = {
+  'Pão de queijo (6 un.)': 'pao-de-queijo', 'Coxinha de frango (4 un.)': 'coxinha', 'Bolinho de bacalhau (6 un.)': 'bolinho-bacalhau',
+  'Mandioca frita': 'mandioca-frita', 'Feijoada completa': 'feijoada', 'Moqueca de peixe': 'moqueca', 'Picanha na chapa': 'picanha',
+  'Strogonoff de frango': 'strogonoff', 'Risoto de cogumelos': 'risoto-cogumelos', 'Caipirinha de limão': 'caipirinha',
+  'Suco de laranja (500 ml)': 'suco-laranja', 'Guaraná (lata)': 'guarana', 'Água mineral (500 ml)': 'agua', 'Chope (300 ml)': 'chope',
+  'Pudim de leite': 'pudim', 'Brigadeiro de colher': 'brigadeiro', 'Petit gâteau': 'petit-gateau',
+};
+async function uploadPhoto(name) {
+  const file = `${PHOTO_DIR}/${photos[name]}.jpg`;
+  if (!photos[name] || !existsSync(file)) return undefined;
+  const form = new FormData();
+  form.append('file', new Blob([readFileSync(file)], { type: 'image/jpeg' }), `${photos[name]}.jpg`);
+  const r = await fetch(`${BASE}/menu/items/upload-image?branchId=${branchId}`, { method: 'POST', headers: { cookie }, body: form });
+  if (!r.ok) { log(`! foto ${name}: ${r.status}`); return undefined; }
+  return (await r.json()).url;
+}
 const items = {};
 for (const [i, [category, station, list]] of menu.entries()) {
   const cat = await api('POST', '/menu/categories', { name: category, sortOrder: i });
@@ -119,6 +139,7 @@ for (const [i, [category, station, list]] of menu.entries()) {
       name,
       ...(description ? { description } : {}),
       price,
+      ...((imageUrl) => (imageUrl ? { imageUrl } : {}))(await uploadPhoto(name)),
       isVeg: o.veg ?? true,
       prepTimeMinutes: o.prep,
       modifierGroupIds: [...(o.point ? [point.id] : []), ...(o.sides ? [sides.id] : [])],
