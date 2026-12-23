@@ -259,6 +259,8 @@
   "backup.emptyNew": "Collega un bucket per creare il primo backup.",
   "backup.emptyConnected": "Crea un backup adesso o attendi il prossimo backup programmato.",
   "order.verified": "Il tavolo è verificato. Il primo ordine apre il conto del tavolo.",
+  "order.legendVeg": "Foglia verde: vegetariano",
+  "order.legendNonVeg": "Foglia rossa: contiene carne o pesce",
   "order.code": "Codice del tavolo",
   "order.scanTitle": "Per ordinare, scansiona il codice sul tavolo",
   "order.scanHint": "Puoi già consultare il menù. Per ordinare, scansiona il QR sullo schermo del tavolo oppure inserisci il codice di 6 caratteri ricevuto dal personale.",

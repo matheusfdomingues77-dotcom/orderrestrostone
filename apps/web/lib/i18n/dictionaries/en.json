@@ -259,6 +259,8 @@
   "backup.emptyNew": "Connect a bucket to create your first backup.",
   "backup.emptyConnected": "Create a backup now or wait for the next scheduled run.",
   "order.verified": "Your table is verified. Your first order opens the table.",
+  "order.legendVeg": "Green leaf: vegetarian",
+  "order.legendNonVeg": "Red leaf: contains meat or fish",
   "order.code": "Table code",
   "order.scanTitle": "Scan the code on your table to order",
   "order.scanHint": "You can look at the menu now. To order, scan the QR shown on your table’s screen, or enter the 6-character table code if the staff gave you one.",

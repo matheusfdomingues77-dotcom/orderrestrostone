@@ -188,6 +188,8 @@
   "backup.emptyNew": "Connectez un bucket pour créer votre première sauvegarde.",
   "backup.emptyConnected": "Lancez une sauvegarde ou attendez la prochaine exécution prévue.",
   "order.verified": "Votre table est vérifiée. Votre première commande ouvre la note de la table.",
+  "order.legendVeg": "Feuille verte : végétarien",
+  "order.legendNonVeg": "Feuille rouge : contient de la viande ou du poisson",
   "order.code": "Code de la table",
   "order.scanTitle": "Scannez le code de votre table pour commander",
   "order.scanHint": "Vous pouvez déjà consulter le menu. Pour commander, scannez le QR affiché sur l’écran de la table ou saisissez le code à 6 caractères remis par le personnel.",

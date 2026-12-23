@@ -21,3 +21,5 @@ Fotos do Wikimedia Commons, reduzidas para 1000 px de largura. CC BY e CC BY-SA 
 | pudim.jpg | [Pudim de leite (3544235183).jpg](https://commons.wikimedia.org/wiki/File:Pudim_de_leite_(3544235183).jpg) | Marcelo Träsel from Porto Alegre, Brasil | CC BY-SA 2.0 |
 | brigadeiro.jpg | [Brigadeiro (2724257004).jpg](https://commons.wikimedia.org/wiki/File:Brigadeiro_(2724257004).jpg) | Kátia Goretti Dias Vazzoller from Brazil | CC BY 2.0 |
 | petit-gateau.jpg | [Petit gâteau.jpg](https://commons.wikimedia.org/wiki/File:Petit_g%C3%A2teau.jpg) | JULIANA ANNUNCIATO | CC0 |
+
+O arquivo `logo.png` é o logotipo do Largestone Comanda (arte própria, sem terceiros; fonte em `apps/web/public/logo-comanda.svg`).

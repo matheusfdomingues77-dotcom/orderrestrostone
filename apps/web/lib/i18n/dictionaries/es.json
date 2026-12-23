@@ -259,6 +259,8 @@
   "backup.emptyNew": "Conecta un bucket para crear tu primera copia.",
   "backup.emptyConnected": "Crea una copia ahora o espera a la próxima ejecución programada.",
   "order.verified": "Tu mesa está verificada. Tu primer pedido abre la cuenta de la mesa.",
+  "order.legendVeg": "Hoja verde: vegetariano",
+  "order.legendNonVeg": "Hoja roja: contiene carne o pescado",
   "order.code": "Código de mesa",
   "order.scanTitle": "Escanea el código de tu mesa para pedir",
   "order.scanHint": "Ya puedes consultar el menú. Para pedir, escanea el QR de la pantalla de tu mesa o introduce el código de 6 caracteres que te haya dado el personal.",

@@ -120,15 +120,18 @@ const photos = {
   'Suco de laranja (500 ml)': 'suco-laranja', 'Guaraná (lata)': 'guarana', 'Água mineral (500 ml)': 'agua', 'Chope (300 ml)': 'chope',
   'Pudim de leite': 'pudim', 'Brigadeiro de colher': 'brigadeiro', 'Petit gâteau': 'petit-gateau',
 };
-async function uploadPhoto(name) {
-  const file = `${PHOTO_DIR}/${photos[name]}.jpg`;
-  if (!photos[name] || !existsSync(file)) return undefined;
+async function uploadFile(file, type) {
+  if (!existsSync(file)) return undefined;
   const form = new FormData();
-  form.append('file', new Blob([readFileSync(file)], { type: 'image/jpeg' }), `${photos[name]}.jpg`);
+  form.append('file', new Blob([readFileSync(file)], { type }), file.split('/').pop());
   const r = await fetch(`${BASE}/menu/items/upload-image?branchId=${branchId}`, { method: 'POST', headers: { cookie }, body: form });
-  if (!r.ok) { log(`! foto ${name}: ${r.status}`); return undefined; }
+  if (!r.ok) { log(`! envio ${file}: ${r.status}`); return undefined; }
   return (await r.json()).url;
 }
+const uploadPhoto = (name) => (photos[name] ? uploadFile(`${PHOTO_DIR}/${photos[name]}.jpg`, 'image/jpeg') : undefined);
+// Restaurant logo (own artwork, not a third-party photo): shows in the panel and on the table menu.
+const logoUrl = await uploadFile(`${PHOTO_DIR}/logo.png`, 'image/png');
+if (logoUrl) await api('PATCH', '/settings/restaurant', { logoUrl });
 const items = {};
 for (const [i, [category, station, list]] of menu.entries()) {
   const cat = await api('POST', '/menu/categories', { name: category, sortOrder: i });

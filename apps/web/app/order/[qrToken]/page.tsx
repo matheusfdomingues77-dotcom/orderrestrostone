@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { UploadImage } from "@/components/ui/upload-image";
 import { useI18n } from "@/lib/i18n/context";
 import { SourceLink } from "@/components/layout/source-link";
 import { LOCALE_TAGS } from "@/lib/i18n/locales";
@@ -30,6 +31,7 @@ interface PublicMenuItem {
   id: string;
   name: string;
   description: string | null;
+  imageUrl?: string | null;
   price: string;
   taxRatePercent: string;
   pausedUntil: string | null;
@@ -44,6 +46,11 @@ interface PublicMenuItem {
       modifiers: { allergenInformation?: AllergenInfo; id: string; name: string; priceAdjustment: string; isDefault: boolean }[];
     };
   }[];
+}
+
+function RestaurantLogo({ url }: { url?: string | null }) {
+  if (!url) return null;
+  return <UploadImage src={url} width={96} height={96} sizes="96px" priority className="mx-auto mb-3 h-24 w-24 rounded-2xl object-contain" />;
 }
 
 // One cart line = an item plus its chosen options; the same item with
@@ -91,6 +98,8 @@ interface PublicMenuCategory {
 
 interface PublicMenuResponse {
   branchName: string;
+  restaurantName?: string;
+  logoUrl?: string | null;
   timezone: string;
   currency: string;
   taxMode: "INCLUSIVE" | "EXCLUSIVE";
@@ -399,13 +408,14 @@ export default function PublicMenuPage({
         <div className="absolute right-4 top-4">
           <LanguageSwitcher compact />
         </div>
-        <UtensilsCrossed className="h-8 w-8 text-primary" />
+        {data?.logoUrl ? null : <UtensilsCrossed className="h-8 w-8 text-primary" />}
         {isLoading ? (
           <Skeleton className="h-7 w-40" />
         ) : (
           <div>
+            <RestaurantLogo url={data?.logoUrl} />
             <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-              {data?.branchName}
+              {data?.restaurantName || data?.branchName}
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">{data?.tableName}</p>
           </div>
@@ -446,8 +456,9 @@ export default function PublicMenuPage({
           <Skeleton className="mx-auto h-7 w-40" />
         ) : (
           <>
+            <RestaurantLogo url={data?.logoUrl} />
             <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-              {data?.branchName}
+              {data?.restaurantName || data?.branchName}
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">{data?.tableName}</p>
           </>
@@ -455,6 +466,18 @@ export default function PublicMenuPage({
       </header>
 
       <main className="mx-auto max-w-lg px-5 py-6">
+        {!isLoading && (
+          <p className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground" data-testid="veg-legend">
+            <span className="flex items-center gap-1">
+              <Leaf className="h-3.5 w-3.5 text-success" aria-hidden="true" />
+              {t("order.legendVeg")}
+            </span>
+            <span className="flex items-center gap-1">
+              <Leaf className="h-3.5 w-3.5 text-destructive" aria-hidden="true" />
+              {t("order.legendNonVeg")}
+            </span>
+          </p>
+        )}
         {isLoading ? (
           <div className="flex flex-col gap-4">
             {Array.from({ length: 4 }).map((_, i) => (
@@ -473,11 +496,20 @@ export default function PublicMenuPage({
                     const quantity = quantityOfItem(item.id);
                     return (
                       <div key={item.id} className="flex items-start justify-between gap-4 py-3">
-                        <div className="flex items-start gap-2">
+                        <div className="flex min-w-0 items-start gap-3">
+                          {item.imageUrl && (
+                            <UploadImage
+                              src={item.imageUrl}
+                              width={80}
+                              height={80}
+                              sizes="80px"
+                              className="h-20 w-20 shrink-0 rounded-xl object-cover"
+                            />
+                          )}
                           <Leaf
                             className={`mt-1 h-3.5 w-3.5 shrink-0 ${item.isVeg ? "text-success" : "text-destructive"}`}
                           />
-                          <div>
+                          <div className="min-w-0">
                             <p className="text-sm font-medium text-foreground">{item.name}</p>
                             <PauseBadge label={pauseLabels.get(item.id)} />
                             <AllergenSummary information={item.allergenInformation} compact />
