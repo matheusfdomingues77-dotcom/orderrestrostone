@@ -15,9 +15,11 @@ function setup(order: Record<string, unknown> | null, zoneClash = false) {
     $executeRaw: jest.fn().mockResolvedValue(1),
     $transaction: jest.fn(),
     deliveryZone: {
-      findFirst: jest
+      findMany: jest
         .fn()
-        .mockResolvedValue(zoneClash ? { name: 'Central' } : null),
+        .mockResolvedValue(
+          zoneClash ? [{ name: 'Central', pincodes: ['700001'] }] : [],
+        ),
       create: jest.fn().mockResolvedValue({ id: 'z1' }),
     },
   };

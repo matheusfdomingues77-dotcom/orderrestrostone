@@ -26,7 +26,12 @@ import { PrismaService } from '../prisma/prisma.service';
 @Injectable()
 @WebSocketGateway({
   cors: {
-    origin: process.env.CORS_ORIGIN ?? 'http://localhost:1995',
+    // Same comma-separated list main.ts accepts (a client on its own domain
+    // plus a Largestone subdomain), never "*".
+    origin: (process.env.CORS_ORIGIN ?? 'http://localhost:1995')
+      .split(',')
+      .map((o) => o.trim())
+      .filter((o) => o && o !== '*'),
     credentials: true,
   },
 })

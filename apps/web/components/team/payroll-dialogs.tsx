@@ -134,7 +134,7 @@ export function PayRunDialog({
               className="h-10 rounded-lg border border-border bg-background px-2 text-sm"
             >
               <option value="BANK_TRANSFER">{t("Bank transfer")}</option>
-              <option value="UPI">UPI</option>
+              <option value="UPI">{fmt.code("UPI")}</option>
               <option value="CASH">{t("Cash")}</option>
               <option value="OTHER">{t("Other")}</option>
             </select>

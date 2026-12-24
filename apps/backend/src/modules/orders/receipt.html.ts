@@ -17,9 +17,15 @@ import { moneyFormatter } from '../../common/money';
 import { qrSvg } from '../verifactu/verifactu.qr';
 import type { ReceiptVerifactu } from './escpos-receipt';
 import {
+  receiptDisplayLocale,
+  receiptLang,
+  receiptText,
+} from './receipt-text';
+import {
   resolveTaxIdLabel,
   resolveTaxLabel,
   TAX_REGIME_PRESETS,
+  formatBrDocument,
   type TaxMode,
   type TaxRegime,
 } from '@nodedr-restaurant/types';
@@ -36,7 +42,12 @@ function esc(value: string | number | null | undefined): string {
 
 interface ReceiptOrder {
   /** "Scan to pay" UPI QR, printed on a bill that is not paid yet. */
-  upi?: { uri: string; amountText: string; payee: string | null } | null;
+  upi?: {
+    scheme?: 'UPI' | 'PIX';
+    uri: string;
+    amountText: string;
+    payee: string | null;
+  } | null;
   /** Spain VERI*FACTU invoice QR, printed on a paid receipt. */
   verifactu?: ReceiptVerifactu | null;
   orderNumber: string;
@@ -44,6 +55,8 @@ interface ReceiptOrder {
   createdAt: Date;
   table: { label: string } | null;
   customer: { name: string; phone: string | null } | null;
+  /** Brazil "CPF na nota": the buyer's CPF/CNPJ, digits only. */
+  customerTaxId?: string | null;
   subtotal: number;
   discountAmount: number;
   taxAmount: number;
@@ -100,9 +113,12 @@ export function buildReceiptHtml({
   locale?: string;
   order: ReceiptOrder;
 }): string {
-  const amounts = moneyFormatter(currency, locale);
+  const lang = receiptLang(locale, branch.taxRegime);
+  const T = receiptText(lang);
+  const shownLocale = receiptDisplayLocale(lang, locale);
+  const amounts = moneyFormatter(currency, shownLocale);
   const money = (amount: number) => amounts.format(amount);
-  const dateStr = new Date(order.createdAt).toLocaleString(locale, {
+  const dateStr = new Date(order.createdAt).toLocaleString(shownLocale, {
     timeZone,
   });
   const taxLabel = resolveTaxLabel(branch.taxRegime, branch.taxLabel);
@@ -140,12 +156,10 @@ export function buildReceiptHtml({
     // display (see pricing.ts: the stored subtotal already has tax baked
     // in, exactly like every other regime, so the pre-tax figure the
     // customer expects to see is subtotal - taxAmount).
-    totalRows.push(['Subtotal', money(order.subtotal - order.taxAmount)]);
+    totalRows.push([T.subtotal, money(order.subtotal - order.taxAmount)]);
     if (order.discountAmount > 0) {
       totalRows.push([
-        order.discountPercent && order.discountPercent > 0
-          ? `Discount (${Number(order.discountPercent)}%)`
-          : 'Discount',
+        T.discount(order.discountPercent),
         `- ${money(order.discountAmount)}`,
       ]);
     }
@@ -153,12 +167,10 @@ export function buildReceiptHtml({
       totalRows.push([taxLabel, money(order.taxAmount)]);
     }
   } else {
-    totalRows.push(['Subtotal', money(order.subtotal)]);
+    totalRows.push([T.subtotal, money(order.subtotal)]);
     if (order.discountAmount > 0) {
       totalRows.push([
-        order.discountPercent && order.discountPercent > 0
-          ? `Discount (${Number(order.discountPercent)}%)`
-          : 'Discount',
+        T.discount(order.discountPercent),
         `- ${money(order.discountAmount)}`,
       ]);
     }
@@ -171,31 +183,31 @@ export function buildReceiptHtml({
         totalRows.push(['CGST (incl.)', money(half)]);
         totalRows.push(['SGST (incl.)', money(order.taxAmount - half)]);
       } else {
-        totalRows.push([`${taxLabel} (incl.)`, money(order.taxAmount)]);
+        totalRows.push([`${taxLabel} (${T.incl})`, money(order.taxAmount)]);
       }
     }
   }
   if (order.loyaltyDiscountAmount > 0) {
     totalRows.push([
-      `Loyalty (${order.loyaltyPointsRedeemed} pts)`,
+      T.loyalty(order.loyaltyPointsRedeemed),
       `- ${money(order.loyaltyDiscountAmount)}`,
     ]);
   }
   if ((order.deliveryFee ?? 0) > 0) {
-    totalRows.push(['Delivery', money(order.deliveryFee ?? 0)]);
+    totalRows.push([T.delivery, money(order.deliveryFee ?? 0)]);
   }
   if (order.tipAmount > 0) {
-    totalRows.push(['Tip', money(order.tipAmount)]);
+    totalRows.push([T.tip, money(order.tipAmount)]);
   }
 
   const paymentRows = order.payments.flatMap((p) => {
     const rows = [
-      `<tr><td>Paid (${esc(p.method)})</td><td class="num">${money(p.amount)}</td></tr>`,
+      `<tr><td>${esc(T.paid(p.method))}</td><td class="num">${money(p.amount)}</td></tr>`,
     ];
     if (p.tendered != null && p.changeGiven != null && p.changeGiven > 0) {
       rows.push(
-        `<tr><td class="sub">&nbsp;&nbsp;Received</td><td class="num sub">${money(p.tendered)}</td></tr>`,
-        `<tr><td class="sub">&nbsp;&nbsp;Change</td><td class="num sub">${money(p.changeGiven)}</td></tr>`,
+        `<tr><td class="sub">&nbsp;&nbsp;${T.received}</td><td class="num sub">${money(p.tendered)}</td></tr>`,
+        `<tr><td class="sub">&nbsp;&nbsp;${T.change}</td><td class="num sub">${money(p.changeGiven)}</td></tr>`,
       );
     }
     return rows;
@@ -203,8 +215,8 @@ export function buildReceiptHtml({
   const settlementRows =
     order.amountPaid !== undefined && order.balanceDue !== undefined
       ? `<hr class="rule"><table class="totals">
-          <tr><td>Amount paid</td><td class="num">${money(order.amountPaid)}</td></tr>
-          <tr class="grand"><td>Balance due</td><td class="num">${money(order.balanceDue)}</td></tr>
+          <tr><td>${T.amountPaid}</td><td class="num">${money(order.amountPaid)}</td></tr>
+          <tr class="grand"><td>${T.balanceDue}</td><td class="num">${money(order.balanceDue)}</td></tr>
         </table>`
       : '';
 
@@ -248,27 +260,28 @@ export function buildReceiptHtml({
     <h1>${esc(restaurantName)}</h1>
     <p class="center muted">
       ${esc(branch.name)}${branch.address ? `<br>${esc(branch.address)}` : ''}
-      ${branch.phone ? `<br>Ph: ${esc(branch.phone)}` : ''}
+      ${branch.phone ? `<br>${T.phone}: ${esc(branch.phone)}` : ''}
       ${taxIdValue ? `<br>${esc(taxIdLabel)}: ${esc(taxIdValue)}` : ''}
     </p>
     <hr class="rule">
     <p class="muted">
       ${esc(dateStr)}<br>
-      Order: #${esc(order.orderNumber)} · ${esc(order.type.replace('_', ' '))}
-      ${order.table ? `<br>Table: ${esc(order.table.label)}` : ''}
-      ${order.customer ? `<br>Guest: ${esc(order.customer.name)}${order.customer.phone ? ` · ${esc(order.customer.phone)}` : ''}` : ''}
+      ${T.order}: #${esc(order.orderNumber)} · ${esc(T.orderType(order.type))}
+      ${order.table ? `<br>${T.table}: ${esc(order.table.label)}` : ''}
+      ${order.customer ? `<br>${T.guest}: ${esc(order.customer.name)}${order.customer.phone ? ` · ${esc(order.customer.phone)}` : ''}` : ''}
+      ${order.customerTaxId ? `<br>CPF/CNPJ: ${esc(formatBrDocument(order.customerTaxId))}` : ''}
     </p>
     <hr class="rule">
     <table>
       <thead>
-        <tr><th>Item</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Amount</th></tr>
+        <tr><th>${T.item}</th><th class="num">${T.qty}</th><th class="num">${T.rate}</th><th class="num">${T.amount}</th></tr>
       </thead>
       <tbody>${itemRows}</tbody>
     </table>
     <hr class="rule">
     <table class="totals">
       ${totalRows.map(([l, v]) => `<tr><td>${esc(l)}</td><td class="num">${esc(v)}</td></tr>`).join('')}
-      <tr class="grand"><td>${order.isProvisional ? 'TOTAL DUE' : 'GRAND TOTAL'}</td><td class="num">${money(order.totalAmount)}</td></tr>
+      <tr class="grand"><td>${order.isProvisional ? T.totalDue : T.grandTotal}</td><td class="num">${money(order.totalAmount)}</td></tr>
     </table>
     ${
       paymentRows.length > 0
@@ -283,14 +296,16 @@ export function buildReceiptHtml({
     }
     ${
       order.upi && order.isProvisional
-        ? `<hr class="rule"><div class="vf"><strong>Scan to pay by UPI</strong>${qrSvg(order.upi.uri, '35mm')}<strong>Amount: ${esc(order.upi.amountText)}</strong>${order.upi.payee ? `<div>${esc(order.upi.payee)}</div>` : ''}</div>`
+        ? `<hr class="rule"><div class="vf"><strong>${order.upi.scheme === 'PIX' ? T.scanPix : T.scanUpi}</strong>${qrSvg(order.upi.uri, '35mm')}<strong>${T.qrAmount}: ${esc(order.upi.amountText)}</strong>${order.upi.payee ? `<div>${esc(order.upi.payee)}</div>` : ''}</div>`
         : ''
     }
     <hr class="rule">
     <p class="footer">${
       order.isProvisional
-        ? 'Bill only &mdash; not a receipt. Payment pending.'
-        : 'Thank you! Visit again.'
+        ? lang === 'en'
+          ? 'Bill only &mdash; not a receipt. Payment pending.'
+          : esc(T.billFooter)
+        : esc(T.thanksFooter)
     }</p>
   </div>
 </body>

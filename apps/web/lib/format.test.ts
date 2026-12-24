@@ -56,6 +56,11 @@ test("predefined status formatting treats an unfamiliar code as text", () => {
   assert.equal(fmt.code("constructor"), "Constructor");
 });
 
+test("the UPI method is shown as Pix for a Brazilian restaurant", () => {
+  assert.equal(createStaffFormat("pt-BR", (label) => label, "BRL").code("UPI"), "Pix");
+  assert.equal(createStaffFormat("en-IN", (label) => label, "INR").code("UPI"), "UPI");
+});
+
 test("inventory display preserves decimal precision and recognizes only fixed stock units", () => {
   const fmt = createStaffFormat("pt-BR", (label) => label === "pcs" ? "un." : label);
   assert.equal(fmt.quantity("1.2500"), "1,2500");

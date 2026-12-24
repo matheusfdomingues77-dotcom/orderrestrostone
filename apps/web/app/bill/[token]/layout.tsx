@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 // The token that opens a guest's bill is in the URL: keep the page out of search indexes and never leak the URL
 // to other sites through the Referer header.
 export const metadata: Metadata = {
-  title: "Your bill",
+  title: "Sua conta",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };

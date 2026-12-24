@@ -18,6 +18,9 @@ export interface RestaurantSettings {
   timezone: string;
   upiVpa: string | null;
   upiPayeeName: string | null;
+  pixKey: string | null;
+  pixMerchantName: string | null;
+  pixMerchantCity: string | null;
   loyaltyPointValue: string;
   loyaltyEarnPerCurrency: number;
   referralEnabled: boolean;
@@ -42,6 +45,7 @@ export interface BranchSettings {
   taxMode: TaxMode;
   taxLabel: string | null;
   taxId: string | null;
+  serviceChargePercent: number | null;
   ticketMode: "KDS" | "BILL_ONLY";
   autoConfirmOrders: boolean;
   autoConfirmReservations: boolean;
@@ -73,12 +77,12 @@ export function useSettings(branchId: string | null) {
 export type DisplayRestaurant = Pick<
   RestaurantSettings,
   | "id" | "name" | "legalName" | "logoUrl" | "currency" | "timezone"
-  | "upiVpa" | "upiPayeeName" | "loyaltyPointValue" | "loyaltyEarnPerCurrency" | "referralEnabled" | "referralSharerPoints" | "referralReferredPoints" | "referralMinPurchase" | "onlineMinOrderAmount" | "onlinePriceAdjustKind" | "onlinePriceAdjustValue"
+  | "upiVpa" | "upiPayeeName" | "pixKey" | "pixMerchantName" | "pixMerchantCity" | "loyaltyPointValue" | "loyaltyEarnPerCurrency" | "referralEnabled" | "referralSharerPoints" | "referralReferredPoints" | "referralMinPurchase" | "onlineMinOrderAmount" | "onlinePriceAdjustKind" | "onlinePriceAdjustValue"
   | "maxManualDiscountPercent" | "requireDiscountReason"
 >;
 export type DisplayBranch = Pick<
   BranchSettings,
-  | "id" | "name" | "address" | "phone" | "gstNumber" | "country" | "taxRegime" | "taxMode" | "taxLabel" | "taxId" | "ticketMode"
+  | "id" | "name" | "address" | "phone" | "gstNumber" | "country" | "taxRegime" | "taxMode" | "taxLabel" | "taxId" | "serviceChargePercent" | "ticketMode"
 >;
 
 export function useDisplaySettings(branchId: string | null) {

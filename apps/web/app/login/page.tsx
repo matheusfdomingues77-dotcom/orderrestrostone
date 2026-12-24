@@ -18,6 +18,7 @@ import { useSetupStatus } from "@/hooks/use-setup-status";
 import { ApiError } from "@/lib/api";
 import { formResolver } from "@/lib/form-validation";
 import { useI18n } from "@/lib/i18n/context";
+import { SourceLink } from "@/components/layout/source-link";
 import { LOCALE_TAGS } from "@/lib/i18n/locales";
 
 export default function LoginPage() {
@@ -80,7 +81,7 @@ export default function LoginPage() {
             <Logo size={44} />
           </Link>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            OrderRestro
+            Largestone Comanda
           </h1>
           <p className="text-sm text-muted-foreground">{t("login.title")}</p>
         </div>
@@ -172,6 +173,9 @@ export default function LoginPage() {
             </Link>
           </p>
         )}
+        <p className="mt-8 text-center text-xs text-muted-foreground">
+          <SourceLink label={t("legal.sourceCode")} />
+        </p>
       </motion.div>
     </main>
   );

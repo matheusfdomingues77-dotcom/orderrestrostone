@@ -25,6 +25,7 @@ enum TaxRegime {
   US_SALES_TAX
   EU_VAT
   ES_IVA
+  BRAZIL
   CUSTOM
 }
 
@@ -63,6 +64,12 @@ model Restaurant {
   // the UPI method still works, it just shows no QR.
   upiVpa       String?
   upiPayeeName String?
+
+  // Pix (Brazil) static BR Code at checkout, on the bill link and on the
+  // receipt (see packages/types/src/pix.ts). Shown when currency is BRL.
+  pixKey          String?
+  pixMerchantName String?
+  pixMerchantCity String?
 
   // Loyalty program config — previously hardcoded constants in
   // OrdersService, now per-restaurant and settings-editable. Point value
@@ -161,6 +168,12 @@ model Branch {
   taxMode   TaxMode   @default(INCLUSIVE)
   taxLabel  String?
   taxId     String?
+
+  // Suggested service charge, in whole percent (Brazil's "taxa de serviço",
+  // usually 10%). Null = off. Brazilian law (Lei 13.419/2017) treats it as a
+  // tip, so checkout pre-fills Order.tipAmount with it; the guest may refuse
+  // it and staff can clear or change the amount before taking payment.
+  serviceChargePercent Int?
 
   ticketMode TicketMode @default(KDS)
   // Online order / table-booking handling: false = staff must accept each
@@ -1741,6 +1754,8 @@ model Order {
   discountAmount        Decimal @default(0) @db.Decimal(12, 2)
   taxAmount             Decimal @default(0) @db.Decimal(12, 2) // informational breakup only — see ARCHITECTURE.md inclusive-pricing note
   tipAmount             Decimal @default(0) @db.Decimal(12, 2)
+  // Brazil "CPF na nota": buyer's CPF (11) or CNPJ (14 digits), digits only.
+  customerTaxId         String?
   // Points the guest asked to use when ordering online; applied to the bill at checkout.
   requestedRedeemPoints Int     @default(0)
   loyaltyPointsRedeemed Int     @default(0)

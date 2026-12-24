@@ -1,0 +1,18 @@
+{
+	email {$ACME_EMAIL}
+}
+
+# Shared settings for every client site.
+(client) {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	# The app already sends X-Robots-Tag, CSP and the other security headers;
+	# Caddy passes them through untouched.
+}
+
+# One file per client, written by deploy/new-client.sh:
+#   sites/<slug>.caddy
+import sites/*.caddy

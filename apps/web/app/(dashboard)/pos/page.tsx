@@ -468,13 +468,13 @@ function PosPageInner() {
                 </p>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {orderType === "DINE_IN" && tableId && (
-                    <Button type="button" variant="outline" className="h-11" onClick={backToTable}>
+                    <Button type="button" variant="outline" className="h-auto min-h-11 whitespace-normal" onClick={backToTable}>
                       {translate("Back to this table")}
                     </Button>
                   )}
                   <Button
                     type="button"
-                    className={cn("h-11", !(orderType === "DINE_IN" && tableId) && "sm:col-span-2")}
+                    className={cn("h-auto min-h-11 whitespace-normal", !(orderType === "DINE_IN" && tableId) && "sm:col-span-2")}
                     onClick={resetForNewOrder}
                   >
                     {translate("Back to POS menu")}

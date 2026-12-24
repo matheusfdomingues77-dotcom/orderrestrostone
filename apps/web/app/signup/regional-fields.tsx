@@ -13,6 +13,7 @@ function taxPreset(country: string): TaxRegime {
   if (country === "IN") return "INDIA_GST";
   if (country === "US") return "US_SALES_TAX";
   if (country === "ES") return "ES_IVA";
+  if (country === "BR") return "BRAZIL";
   return EU_COUNTRIES.includes(country) ? "EU_VAT" : "CUSTOM";
 }
 

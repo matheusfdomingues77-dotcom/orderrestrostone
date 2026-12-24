@@ -503,13 +503,24 @@ export class GatewayPaymentsService {
       });
       if (seen) return { duplicate: true };
 
-      if (verified.providerRef) {
+      // Some providers name their own object; ask them (with the merchant's
+      // credentials) which checkout it belongs to. A failed lookup throws so
+      // the event is not recorded and the provider retries it.
+      const providerRef =
+        verified.providerRef ??
+        (verified.providerObjectId && adapter.resolveProviderRef
+          ? await adapter.resolveProviderRef(
+              this.gateways.context(restaurantId, conn, mode),
+              verified.providerObjectId,
+            )
+          : null);
+      if (providerRef) {
         const p = await this.prisma.gatewayPayment.findFirst({
           where: {
             restaurantId,
             provider,
             mode,
-            providerRef: verified.providerRef,
+            providerRef,
           },
         });
         // Bypass the polling throttle: a signed event is a reason to look now.
@@ -580,7 +591,7 @@ export class GatewayPaymentsService {
     const adapter = getAdapter(entry?.adapter);
     if (!conn || !adapter?.refund) {
       throw new BadRequestException(
-        `${adapter?.name ?? 'This gateway'} refunds cannot be sent from OrderRestro. Refund it in the provider dashboard and record it as an Other refund.`,
+        `${adapter?.name ?? 'This gateway'} refunds cannot be sent from Largestone Comanda. Refund it in the provider dashboard and record it as an Other refund.`,
       );
     }
     const amountMinor = toMinor(input.amount, p.currency);
@@ -757,7 +768,7 @@ export class GatewayPaymentsService {
         data: {
           status: 'NEEDS_REVIEW',
           providerRefundId,
-          note: `Refunded at ${adapter.name} but could not be recorded in OrderRestro: ${(e as Error).message}`.slice(
+          note: `Refunded at ${adapter.name} but could not be recorded in Largestone Comanda: ${(e as Error).message}`.slice(
             0,
             300,
           ),
